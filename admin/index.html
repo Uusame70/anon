@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="tr">
 <head>
@@ -344,6 +343,14 @@ async function loadAll() {
   genders = d.data || [];
   prices = e.data || [];
 
+  if (d.error) {
+    $("loadError").textContent =
+      "Cinsiyet listesi okunamadı: " + d.error.message;
+  } else if (!genders.length) {
+    $("loadError").textContent =
+      "Uyarı: categories tablosunda aktif gender kaydı bulunamadı.";
+  }
+
   $("cosmeticCount").textContent = cosmetics.length;
   $("perfumeCount").textContent = perfumes.length;
   $("totalCount").textContent = cosmetics.length + perfumes.length;
@@ -399,7 +406,7 @@ function render() {
     const cat = document.createElement("td");
     cat.textContent = kind === "cosmetics"
       ? (p.category || "—")
-      : (genders.find(g => String(g.id) === String(p.gender_id))?.name || "Parfüm");
+      : (genders.find(g => String(g.id) === String(p.gender_id))?.label || "Parfüm");
 
     const pr = document.createElement("td");
     pr.textContent = kind === "cosmetics"
@@ -517,7 +524,6 @@ function fillPrices(p) {
   });
 }
 
-/* DÜZELTİLDİ: PARFÜM DÜZENLEME EKRANINDA CİNSİYET ALANI */
 function openEditor(p = null) {
   editing = p;
 
@@ -547,6 +553,7 @@ function openEditor(p = null) {
     ? (p?.img || "")
     : (p?.image_url || "");
 
+  // Cinsiyet seçeneklerini categories tablosundaki label alanından doldur.
   $("gender").innerHTML = "";
 
   const genderPlaceholder = document.createElement("option");
@@ -557,10 +564,11 @@ function openEditor(p = null) {
   genders.forEach(g => {
     const o = document.createElement("option");
     o.value = g.id;
-    o.textContent = g.name;
+    o.textContent = g.label;
     $("gender").append(o);
   });
 
+  // Düzenlenen parfümün kayıtlı cinsiyetini seç.
   if (p?.gender_id != null) {
     $("gender").value = String(p.gender_id);
   }
