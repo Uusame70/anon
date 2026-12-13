@@ -219,7 +219,6 @@ const money = v =>
     ? "—"
     : Number(v).toLocaleString("tr-TR", {maximumFractionDigits:2}) + " ₺";
 
-/* MAĞAZA İLE AYNI GÖRSEL DÖNÜŞTÜRME */
 function imageUrl(value) {
   if (value === null || value === undefined) return "";
 
@@ -277,7 +276,6 @@ function imageUrl(value) {
 
 function setImage(img, value) {
   const src = imageUrl(value);
-
   img.loading = "lazy";
   img.decoding = "async";
 
@@ -519,8 +517,20 @@ function fillPrices(p) {
   });
 }
 
+/* DÜZELTİLDİ: PARFÜM DÜZENLEME EKRANINDA CİNSİYET ALANI */
 function openEditor(p = null) {
   editing = p;
+
+  const isPerfume = kind === "perfumes";
+
+  $("nameArWrap").classList.toggle("hidden", isPerfume);
+  $("categoryWrap").classList.toggle("hidden", isPerfume);
+  $("originalWrap").classList.toggle("hidden", isPerfume);
+  $("priceWrap").classList.toggle("hidden", isPerfume);
+  $("genderWrap").classList.toggle("hidden", !isPerfume);
+  $("intensityWrap").classList.toggle("hidden", !isPerfume);
+  $("nameLabel").textContent = isPerfume ? "Parfüm adı" : "Ürün adı";
+
   $("productForm").reset();
   $("active").checked = p?.active !== false;
   $("formError").textContent = "";
@@ -539,6 +549,11 @@ function openEditor(p = null) {
 
   $("gender").innerHTML = "";
 
+  const genderPlaceholder = document.createElement("option");
+  genderPlaceholder.value = "";
+  genderPlaceholder.textContent = "Cinsiyet seçin";
+  $("gender").append(genderPlaceholder);
+
   genders.forEach(g => {
     const o = document.createElement("option");
     o.value = g.id;
@@ -546,7 +561,17 @@ function openEditor(p = null) {
     $("gender").append(o);
   });
 
-  if (p?.gender_id) $("gender").value = p.gender_id;
+  if (p?.gender_id != null) {
+    $("gender").value = String(p.gender_id);
+  }
+
+  if (!genders.length) {
+    const missing = document.createElement("option");
+    missing.value = "";
+    missing.textContent = "Cinsiyet listesi bulunamadı";
+    missing.disabled = true;
+    $("gender").append(missing);
+  }
 
   const existingImage = $("image").value;
   $("imagePreview").classList.toggle("hidden", !existingImage);
