@@ -111,25 +111,28 @@ function getItem(id) {
 
 /* CATEGORY TRANSLATIONS */
 
-function categoryLabel(value) {
-    const raw = String(value || "").trim();
-    const key = raw.toLocaleLowerCase("tr-TR");
-
+function categoryLabels(value) {
     const translations = {
         "perfume":"العطور",
         "perfumes":"العطور",
         "parfüm":"العطور",
         "parfum":"العطور",
         "عطور":"العطور",
+        "العطور":"العطور",
 
         "cosmetics":"مستحضرات التجميل",
         "cosmetic":"مستحضرات التجميل",
         "kozmetik":"مستحضرات التجميل",
         "مستحضرات التجميل":"مستحضرات التجميل",
 
-        "skincare":"العناية بالبشرة",
-        "skin care":"العناية بالبشرة",
-        "cilt bakımı":"العناية بالبشرة",
+        "skincare":"منتجات العناية",
+        "skin care":"منتجات العناية",
+        "cilt bakımı":"منتجات العناية",
+        "bakım ürünleri":"منتجات العناية",
+        "bakim urunleri":"منتجات العناية",
+        "bakım":"منتجات العناية",
+        "care products":"منتجات العناية",
+        "منتجات العناية":"منتجات العناية",
 
         "hair care":"العناية بالشعر",
         "haircare":"العناية بالشعر",
@@ -139,11 +142,13 @@ function categoryLabel(value) {
         "soaps":"الصابون",
         "sabun":"الصابون",
         "صابون":"الصابون",
+        "الصابون":"الصابون",
 
         "incense":"البخور",
         "bukhoor":"البخور",
         "buhur":"البخور",
         "بخور":"البخور",
+        "البخور":"البخور",
 
         "accessories":"الإكسسوارات",
         "jewellery":"الإكسسوارات",
@@ -157,7 +162,17 @@ function categoryLabel(value) {
         "هدايا":"الهدايا"
     };
 
-    return translations[key] || raw || "أخرى";
+    const parts = String(value || "")
+        .split(/[,،;|]+/)
+        .map(x => x.trim())
+        .filter(Boolean);
+
+    const result = parts.map(part => {
+        const key = part.toLocaleLowerCase("tr-TR");
+        return translations[key] || part;
+    });
+
+    return [...new Set(result.length ? result : ["أخرى"])];
 }
 
 /* NOTIFICATION */
@@ -207,8 +222,6 @@ function styles() {
             direction:rtl;
             text-align:right;
         }
-
-        /* REMOVE OLD DEMO PRODUCTS */
 
         .product-minimal {
             display:none !important;
@@ -584,7 +597,7 @@ function styles() {
     document.head.append(style);
 }
 
-/* DYNAMIC CATEGORIES */
+/* DYNAMIC CATEGORIES - MULTIPLE CATEGORIES PER PRODUCT */
 
 function renderCategories() {
     const grid = $(".product-grid");
@@ -595,14 +608,16 @@ function renderCategories() {
     const groups = new Map();
 
     items.forEach(product => {
-        const label = categoryLabel(product.category);
-        groups.set(label, (groups.get(label) || 0) + 1);
+        categoryLabels(product.category).forEach(label => {
+            groups.set(label, (groups.get(label) || 0) + 1);
+        });
     });
 
     const icons = {
         "العطور":"🌸",
         "مستحضرات التجميل":"🧴",
-        "العناية بالبشرة":"✨",
+        "منتجات العناية":"✨",
+        "العناية بالبشرة":"🫧",
         "العناية بالشعر":"🫧",
         "الصابون":"🧼",
         "البخور":"🌿",
@@ -675,11 +690,11 @@ function applyFilters() {
         const product = items[index];
         if (!product) return;
 
-        const category = categoryLabel(product.category);
+        const productCategories = categoryLabels(product.category);
 
         const matchesCategory =
             activeCategory === "all" ||
-            category === activeCategory;
+            productCategories.includes(activeCategory);
 
         const matchesSearch =
             product.name.toLocaleLowerCase("ar")
@@ -808,7 +823,7 @@ function details(id) {
             >
 
             <div>
-                <p>${esc(categoryLabel(p.category))}</p>
+                <p>${esc(categoryLabels(p.category).join("، "))}</p>
 
                 <h2>${esc(p.name)}</h2>
 
@@ -955,7 +970,6 @@ function makeCard(p, index) {
     image.onerror = () => {
         image.onerror = null;
         image.style.visibility = "hidden";
-
         console.warn("تعذر تحميل صورة المنتج:", p.id, p.image);
     };
 
@@ -967,7 +981,7 @@ function makeCard(p, index) {
 
     const category = document.createElement("div");
     category.className = "showcase-category";
-    category.textContent = categoryLabel(p.category);
+    category.textContent = categoryLabels(p.category).join("، ");
 
     const link = document.createElement("a");
     link.href = "#";
@@ -1175,8 +1189,9 @@ async function start() {
                 image:
                     x.img,
 
+                /* Keep original categories; split them in categoryLabels() */
                 category:
-                    categoryLabel(x.category || "مستحضرات التجميل"),
+                    x.category || "مستحضرات التجميل",
 
                 price:
                     x.price == null
@@ -1246,11 +1261,7 @@ async function start() {
             return;
         }
 
-        /* CREATE CATEGORY BUTTONS */
-
         renderCategories();
-
-        /* CREATE PRODUCT CARDS */
 
         items.forEach((product, index) => {
             grid.append(makeCard(product, index));
