@@ -1,3 +1,4 @@
+
 (() => {
 "use strict";
 
@@ -27,19 +28,23 @@ function load(key) {
     return Array.isArray(v) ? v : [];
   } catch (_) { return []; }
 }
+
 function save() {
   localStorage.setItem(CART_KEY, JSON.stringify(cart));
   localStorage.setItem(FAV_KEY, JSON.stringify(favorites));
 }
+
 function esc(v) {
   return String(v ?? "").replace(/[&<>"']/g, c => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   }[c]));
 }
+
 function imgUrl(value) {
   if (!value) return "";
   let raw = String(value).trim();
   if (!raw) return "";
+
   if ((raw.startsWith("{") && raw.endsWith("}")) ||
       (raw.startsWith("[") && raw.endsWith("]"))) {
     try {
@@ -47,7 +52,9 @@ function imgUrl(value) {
       raw = typeof x === "string" ? x : (x.url || x.publicUrl || x.path || x.key || "");
     } catch (_) {}
   }
+
   if (!raw) return "";
+
   if (raw.startsWith("/api/b2-image") || raw.startsWith("api/b2-image")) {
     try {
       const u = new URL(raw, location.origin);
@@ -56,6 +63,7 @@ function imgUrl(value) {
     } catch (_) {}
     return raw.startsWith("/") ? location.origin + raw : raw;
   }
+
   if (/^https?:\/\//i.test(raw)) {
     try {
       const u = new URL(raw);
@@ -66,12 +74,18 @@ function imgUrl(value) {
     } catch (_) {}
     return raw;
   }
+
   if (raw.startsWith("/")) return location.origin + raw;
+
   if (/^(admin|whatsapp|perfume)\//i.test(raw))
     return B2 + "?key=" + encodeURIComponent(raw);
+
   return new URL(raw, location.href).href;
 }
-function getItem(id) { return items.find(x => x.id === id); }
+
+function getItem(id) {
+  return items.find(x => x.id === id);
+}
 
 function categoryLabels(value) {
   const dict = {
@@ -90,19 +104,24 @@ function categoryLabels(value) {
     "aksesuar":"الإكسسوارات","إكسسوارات":"الإكسسوارات",
     "gifts":"الهدايا","gift":"الهدايا","hediye":"الهدايا","هدايا":"الهدايا"
   };
+
   const parts = String(value || "").split(/[,،;|]+/).map(x => x.trim()).filter(Boolean);
+
   return [...new Set((parts.length ? parts : ["أخرى"]).map(x =>
     dict[x.toLocaleLowerCase("tr-TR")] || x
   ))];
 }
+
 function toast(message) {
   let el = $("#mayarToast");
+
   if (!el) {
     el = document.createElement("div");
     el.id = "mayarToast";
     el.style.cssText = "position:fixed;bottom:85px;left:50%;transform:translateX(-50%);background:#4a1729;color:white;padding:12px 18px;border-radius:10px;z-index:10002;direction:rtl;box-shadow:0 4px 20px #0002";
     document.body.append(el);
   }
+
   el.textContent = message;
   el.hidden = false;
   clearTimeout(toast.timer);
@@ -111,8 +130,10 @@ function toast(message) {
 
 function styles() {
   if ($("#mayarStyles")) return;
+
   const style = document.createElement("style");
   style.id = "mayarStyles";
+
   style.textContent = `
     html,body{direction:rtl;text-align:right}
     .product-minimal,.notification-toast,.header-top,.desktop-navigation-menu,
@@ -167,21 +188,28 @@ function styles() {
     @media(max-width:600px){.mayar-detail{grid-template-columns:1fr}.mayar-detail img{height:220px}.mayar-box{padding:16px}.mayar-row{grid-template-columns:55px 1fr}.mayar-row>:last-child{grid-column:2}}
     @media(max-width:420px){.product-grid{gap:9px}.product-grid .showcase-banner .product-img.default{height:145px}.product-grid .showcase-content{padding:8px}#mayarOrderBar{padding-inline:10px}#mayarOrderButton{padding:11px 10px;font-size:13px}#mayarOrderBar .total{font-size:12px}}
   `;
+
   document.head.append(style);
 }
 
 function renderCategories() {
   const grid = $(".product-grid");
   if (!grid) return;
+
   $("#mayarCategories")?.remove();
+
   const groups = new Map();
+
   items.forEach(p => categoryLabels(p.category).forEach(label =>
     groups.set(label, (groups.get(label) || 0) + 1)
   ));
+
   const icons = {"العطور":"🌸","مستحضرات التجميل":"🧴","منتجات العناية":"✨","العناية بالبشرة":"🫧","العناية بالشعر":"🫧","الصابون":"🧼","البخور":"🌿","الإكسسوارات":"💎","الهدايا":"🎁","أخرى":"🛍️"};
+
   const section = document.createElement("section");
   section.id = "mayarCategories";
   section.className = "mayar-category-section";
+
   section.innerHTML = `
     <h2>تسوق حسب الفئة</h2>
     <div class="mayar-categories">
@@ -192,10 +220,13 @@ function renderCategories() {
           <span class="mayar-category-name">${esc(name)}</span>
         </button>`).join("")}
     </div>`;
+
   grid.parentElement.insertBefore(section, grid);
+
   section.addEventListener("click", e => {
     const b = e.target.closest("[data-category]");
     if (!b) return;
+
     activeCategory = b.dataset.category;
     section.querySelectorAll(".mayar-category").forEach(x => x.classList.toggle("active", x === b));
     applyFilters();
@@ -205,32 +236,42 @@ function renderCategories() {
 function applyFilters() {
   const grid = $(".product-grid");
   if (!grid) return;
+
   [...grid.children].forEach((card, index) => {
     const p = items[index];
     if (!p) return;
+
     const cats = categoryLabels(p.category);
     const catOK = activeCategory === "all" || cats.includes(activeCategory);
     const searchOK = p.name.toLocaleLowerCase("ar").includes(activeSearch);
+
     card.hidden = !(catOK && searchOK);
   });
 }
 
 function layer(html) {
   let el = $("#mayarLayer");
+
   if (!el) {
     el = document.createElement("div");
     el.id = "mayarLayer";
     el.innerHTML = `<section class="mayar-box"><button class="mayar-x" aria-label="إغلاق">×</button><div id="mayarContent"></div></section>`;
     document.body.append(el);
+
     el.addEventListener("click", e => {
       if (e.target === el || e.target.closest(".mayar-x")) close();
     });
-    document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") close();
+    });
   }
+
   $("#mayarContent").innerHTML = html;
   el.classList.add("open");
   document.body.style.overflow = "hidden";
 }
+
 function close() {
   $("#mayarLayer")?.classList.remove("open");
   document.body.style.overflow = "";
@@ -238,44 +279,62 @@ function close() {
 
 function updateCounts() {
   const count = cart.reduce((n, x) => n + x.qty, 0);
+
   document.querySelectorAll(".header-user-actions .action-btn,.mobile-bottom-navigation .action-btn").forEach(button => {
     const icon = $("ion-icon", button)?.getAttribute("name") || "";
+
     if (icon.includes("heart")) {
-      const c = $(".count", button); if (c) c.textContent = favorites.length;
+      const c = $(".count", button);
+      if (c) c.textContent = favorites.length;
       button.dataset.mayarAction = "favorites";
     }
+
     if (icon.includes("bag")) {
-      const c = $(".count", button); if (c) c.textContent = count;
+      const c = $(".count", button);
+      if (c) c.textContent = count;
       button.dataset.mayarAction = "cart";
     }
   });
+
   document.querySelectorAll(".mayar-fav[data-id]").forEach(button => {
     const on = favorites.includes(button.dataset.id);
     button.classList.toggle("active", on);
     button.textContent = on ? "♥ في المفضلة" : "♡ المفضلة";
   });
+
   updateOrderBar();
 }
 
 function add(id) {
   if (!getItem(id)) return;
+
   const found = cart.find(x => x.id === id);
+
   if (found) found.qty++;
   else cart.push({id,qty:1});
-  save(); updateCounts(); toast("تمت إضافة المنتج إلى السلة");
+
+  save();
+  updateCounts();
+  toast("تمت إضافة المنتج إلى السلة");
 }
+
 function fav(id) {
   if (favorites.includes(id)) {
     favorites = favorites.filter(x => x !== id);
     toast("تمت إزالة المنتج من المفضلة");
   } else {
-    favorites.push(id); toast("تمت إضافة المنتج إلى المفضلة");
+    favorites.push(id);
+    toast("تمت إضافة المنتج إلى المفضلة");
   }
-  save(); updateCounts();
+
+  save();
+  updateCounts();
 }
 
 function details(id) {
-  const p = getItem(id); if (!p) return;
+  const p = getItem(id);
+  if (!p) return;
+
   layer(`<div class="mayar-detail">
     <img src="${esc(imgUrl(p.image))}" alt="${esc(p.name)}" onerror="this.style.visibility='hidden'">
     <div><p>${esc(categoryLabels(p.category).join("، "))}</p><h2>${esc(p.name)}</h2>
@@ -290,6 +349,7 @@ function details(id) {
 function showCart() {
   const rows = cart.map(x => ({...x,p:getItem(x.id)})).filter(x => x.p);
   const total = rows.reduce((s,x) => s + (Number(x.p.price)||0)*x.qty,0);
+
   layer(`<h2>سلة التسوق</h2>
     ${rows.length ? rows.map(x => `<div class="mayar-row">
       <img src="${esc(imgUrl(x.p.image))}" onerror="this.style.visibility='hidden'" alt="">
@@ -304,6 +364,7 @@ function showCart() {
 
 function showFav() {
   const rows = favorites.map(getItem).filter(Boolean);
+
   layer(`<h2>المفضلة</h2>
     ${rows.length ? rows.map(p => `<div class="mayar-row">
       <img src="${esc(imgUrl(p.image))}" onerror="this.style.visibility='hidden'" alt="">
@@ -316,38 +377,141 @@ function showFav() {
 function makeCard(p, index) {
   const card = document.createElement("div");
   card.className = "showcase";
+
   const banner = document.createElement("div");
   banner.className = "showcase-banner";
   banner.style.cursor = "pointer";
+
   const image = document.createElement("img");
   image.className = "product-img default";
   image.alt = p.name;
   image.loading = index < 4 ? "eager" : "lazy";
   image.decoding = "async";
+
   const src = imgUrl(p.image);
+
   if (src) image.src = src;
   else image.style.visibility = "hidden";
-  image.onerror = () => { image.onerror = null; image.style.visibility = "hidden"; };
-  banner.append(image); banner.onclick = () => details(p.id);
 
-  const content = document.createElement("div"); content.className = "showcase-content";
-  const category = document.createElement("div"); category.className = "showcase-category";
+  image.onerror = () => {
+    image.onerror = null;
+    image.style.visibility = "hidden";
+  };
+
+  banner.append(image);
+  banner.onclick = () => details(p.id);
+
+  const content = document.createElement("div");
+  content.className = "showcase-content";
+
+  const category = document.createElement("div");
+  category.className = "showcase-category";
   category.textContent = categoryLabels(p.category).join("، ");
-  const link = document.createElement("a"); link.href = "#";
-  link.onclick = e => { e.preventDefault(); details(p.id); };
-  const title = document.createElement("h3"); title.className = "showcase-title"; title.textContent = p.name;
+
+  const link = document.createElement("a");
+  link.href = "#";
+  link.onclick = e => {
+    e.preventDefault();
+    details(p.id);
+  };
+
+  const title = document.createElement("h3");
+  title.className = "showcase-title";
+  title.textContent = p.name;
   link.append(title);
-  const priceBox = document.createElement("div"); priceBox.className = "price-box";
-  const price = document.createElement("p"); price.className = "price"; price.textContent = money(p.price);
+
+  const priceBox = document.createElement("div");
+  priceBox.className = "price-box";
+
+  const price = document.createElement("p");
+  price.className = "price";
+  price.textContent = money(p.price);
   priceBox.append(price);
-  const actions = document.createElement("div"); actions.className = "mayar-actions";
+
+  const actions = document.createElement("div");
+  actions.className = "mayar-actions";
+
   actions.innerHTML = `
     <button class="mayar-add" data-do="add" data-id="${esc(p.id)}">أضف إلى السلة</button>
     <button class="mayar-fav" data-do="fav" data-id="${esc(p.id)}">♡ المفضلة</button>
     <button class="mayar-view" data-do="details" data-id="${esc(p.id)}">التفاصيل</button>`;
+
   content.append(category,link,priceBox,actions);
   card.append(banner,content);
+
   return card;
+}
+
+/* ÖNE ÇIKAN ÜRÜN */
+async function renderFeaturedProduct() {
+  const section = $("#mayarFeatured");
+
+  if (!section || !db) return;
+
+  section.hidden = true;
+
+  try {
+    const { data, error } = await db
+      .from("store_settings")
+      .select("value")
+      .eq("key", "featured_product")
+      .maybeSingle();
+
+    if (error) throw error;
+
+    const setting = data?.value;
+
+    if (
+      !setting ||
+      !setting.id ||
+      !["cosmetics", "perfumes"].includes(setting.type)
+    ) {
+      return;
+    }
+
+    const productId =
+      (setting.type === "cosmetics" ? "c-" : "p-") +
+      String(setting.id);
+
+    const product = getItem(productId);
+
+    if (!product) return;
+
+    const imageUrl = imgUrl(product.image);
+
+    if (!imageUrl) return;
+
+    const image = $("#mayarFeaturedImage");
+    const name = $("#mayarFeaturedName");
+    const description = $("#mayarFeaturedDesc");
+    const price = $("#mayarFeaturedPrice");
+    const addButton = $("#mayarFeaturedAdd");
+
+    if (!image || !name || !description || !price || !addButton) return;
+
+    image.onerror = () => {
+      section.hidden = true;
+    };
+
+    image.src = imageUrl;
+    image.alt = product.name;
+
+    name.textContent = product.name;
+
+    description.textContent =
+      product.description ||
+      "منتج مختار بعناية من MAYAR KOZMETIK";
+
+    price.textContent = money(product.price);
+
+    addButton.onclick = () => add(product.id);
+
+    section.hidden = false;
+
+  } catch (error) {
+    console.error("Featured product loading error:", error);
+    section.hidden = true;
+  }
 }
 
 function cartTotal() {
@@ -356,35 +520,52 @@ function cartTotal() {
     return sum + (p ? (Number(p.price)||0)*row.qty : 0);
   },0);
 }
+
 function updateOrderBar() {
   const total = $("#mayarBarTotal");
   const button = $("#mayarOrderButton");
+
   if (total) total.textContent = money(cartTotal());
   if (button) button.disabled = cart.length === 0;
 }
+
 function createOrderBar() {
   if ($("#mayarOrderBar")) return;
+
   const bar = document.createElement("div");
   bar.id = "mayarOrderBar";
+
   bar.innerHTML = `<div class="total">المجموع: <b id="mayarBarTotal">0 ₺</b></div>
     <button id="mayarOrderButton" type="button">إرسال الطلب عبر واتساب</button>`;
+
   document.body.append(bar);
   $("#mayarOrderButton").addEventListener("click", sendWhatsAppOrder);
+
   updateOrderBar();
 }
 
 async function sendWhatsAppOrder() {
   const rows = cart.map(x => ({...x,p:getItem(x.id)})).filter(x => x.p);
-  if (!rows.length) { toast("السلة فارغة"); return; }
-  if (!db) { toast("قاعدة البيانات غير متصلة"); return; }
+
+  if (!rows.length) {
+    toast("السلة فارغة");
+    return;
+  }
+
+  if (!db) {
+    toast("قاعدة البيانات غير متصلة");
+    return;
+  }
 
   const wa = window.open("about:blank","_blank");
   const button = $("#mayarOrderButton");
+
   button.disabled = true;
   button.textContent = "جارٍ تجهيز الطلب...";
 
   try {
     const total = cartTotal();
+
     const orderItems = rows.map(x => ({
       product_id:x.id,
       name:x.p.name,
@@ -396,9 +577,11 @@ async function sendWhatsAppOrder() {
     const {data,error} = await db.rpc("create_store_order",{
       p_items:orderItems,p_total:total
     });
+
     if (error) throw error;
 
     const number = Number(data);
+
     if (!Number.isInteger(number) || number < 11111)
       throw new Error("Sipariş numarası alınamadı.");
 
@@ -429,8 +612,10 @@ async function sendWhatsAppOrder() {
 
   } catch (err) {
     if (wa) wa.close();
+
     console.error("MAYAR order error:",err);
     toast("تعذر تسجيل الطلب: " + (err.message || err));
+
   } finally {
     button.disabled = cart.length === 0;
     button.textContent = "إرسال الطلب عبر واتساب";
@@ -441,8 +626,10 @@ async function sendWhatsAppOrder() {
 function bind() {
   document.addEventListener("click",event => {
     const button = event.target.closest("[data-do]");
+
     if (button) {
       event.preventDefault();
+
       const id = button.dataset.id;
       const action = button.dataset.do;
 
@@ -450,6 +637,7 @@ function bind() {
 
       if (action === "fav") {
         fav(id);
+
         if ($("#mayarLayer")?.classList.contains("open") &&
             $("#mayarContent h2")?.textContent === "المفضلة") showFav();
       }
@@ -458,21 +646,31 @@ function bind() {
 
       if (action === "plus" || action === "minus") {
         const row = cart.find(x => x.id === id);
+
         if (row) {
           row.qty += action === "plus" ? 1 : -1;
-          if (row.qty <= 0) cart = cart.filter(x => x.id !== id);
-          save(); updateCounts(); showCart();
+
+          if (row.qty <= 0)
+            cart = cart.filter(x => x.id !== id);
+
+          save();
+          updateCounts();
+          showCart();
         }
       }
 
       if (action === "remove") {
         cart = cart.filter(x => x.id !== id);
-        save(); updateCounts(); showCart();
+        save();
+        updateCounts();
+        showCart();
       }
+
       return;
     }
 
     const header = event.target.closest("[data-mayar-action]");
+
     if (header) {
       if (header.dataset.mayarAction === "cart") showCart();
       if (header.dataset.mayarAction === "favorites") showFav();
@@ -490,8 +688,10 @@ async function start() {
   document.body.dir = "rtl";
 
   const search = $(".search-field");
+
   if (search) {
     search.placeholder = "ابحث عن منتج...";
+
     search.addEventListener("input",() => {
       activeSearch = search.value.trim().toLocaleLowerCase("ar");
       applyFilters();
@@ -499,14 +699,21 @@ async function start() {
   }
 
   const grid = $(".product-grid");
-  if (!grid) { console.error("لم يتم العثور على product-grid"); return; }
+
+  if (!grid) {
+    console.error("لم يتم العثور على product-grid");
+    return;
+  }
+
   if (!window.supabase?.createClient) {
     console.error("Supabase library is not loaded");
     return;
   }
 
   const title = grid.parentElement?.querySelector(":scope > .title");
-  if (title) title.textContent = "منتجات MAYAR KOZMETIK";
+
+  if (title)
+    title.textContent = "منتجات MAYAR KOZMETIK";
 
   grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;padding:30px">جارٍ تحميل المنتجات...</p>`;
 
@@ -563,6 +770,9 @@ async function start() {
       });
 
     items=[...cosmetics,...perfumes];
+
+    await renderFeaturedProduct();
+
     grid.innerHTML="";
 
     if (!items.length) {
@@ -572,7 +782,9 @@ async function start() {
     }
 
     renderCategories();
+
     items.forEach((p,index)=>grid.append(makeCard(p,index)));
+
     applyFilters();
     updateCounts();
 
@@ -580,6 +792,7 @@ async function start() {
 
   } catch(error) {
     console.error("MAYAR product loading error:",error);
+
     grid.innerHTML=`<p style="grid-column:1/-1;text-align:center;padding:30px">تعذر تحميل المنتجات حالياً. يرجى المحاولة لاحقاً.</p>`;
   }
 }
