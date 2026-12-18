@@ -174,7 +174,7 @@ table{min-width:650px}
 <div class="field span2"><label id="nameLabel">اسم المنتج</label><input id="name" required placeholder="اسم المنتج"></div>
 <div class="field"><label>السعر (₺)</label><input id="price" type="number" min="0" step="0.01" placeholder="0"></div>
 <div class="field" id="originalWrap"><label>السعر السابق (₺)</label><input id="originalPrice" type="number" min="0" step="0.01" placeholder="اختياري"></div>
-<div class="field span2" id="categoryWrap"><label>الفئة</label><input id="category" placeholder="مثال: صابون، عناية، مزيل عرق"></div>
+<div class="field span2" id="categoryWrap"><label>اختر المجموعة / الفئة</label><select id="category"><option value="">اختر مجموعة موجودة</option></select><div class="hint">يمكنك الاختيار من المجموعات المستخدمة في المنتجات الحالية.</div></div>
 <div class="field span2">
 <label>صورة المنتج</label>
 <input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp">
@@ -414,6 +414,30 @@ $('nameLabel').textContent=k==='perfumes'?'اسم العطر':'اسم المنت
 render();
 }
 
+function populateCategoryOptions(selected=''){
+const select=$('category');
+const categories=[...new Set(cosmetics.map(item=>(item.category||'').trim()).filter(Boolean))]
+.sort((a,b)=>a.localeCompare(b,'ar'));
+select.innerHTML='';
+const placeholder=document.createElement('option');
+placeholder.value='';
+placeholder.textContent=categories.length?'اختر مجموعة موجودة':'لا توجد مجموعات محفوظة بعد';
+select.appendChild(placeholder);
+categories.forEach(category=>{
+const option=document.createElement('option');
+option.value=category;
+option.textContent=category;
+select.appendChild(option);
+});
+if(selected&&!categories.includes(selected)){
+const option=document.createElement('option');
+option.value=selected;
+option.textContent=selected;
+select.appendChild(option);
+}
+select.value=selected||'';
+}
+
 function openEditor(p=null){
 editing=p;
 selectedImageFile=null;
@@ -427,7 +451,7 @@ $('modalTitle').textContent=p?'تعديل المنتج':'إضافة منتج ج�
 $('name').value=p?.name||'';
 $('price').value=p?.price??'';
 $('originalPrice').value=p?.original_price??'';
-$('category').value=p?.category||'';
+populateCategoryOptions(p?.category||'');
 $('image').value=kind==='cosmetics'?(p?.img||''):(p?.image_url||'');
 
 preview();
@@ -533,7 +557,7 @@ name,
 name_ar:null,
 price:$('price').value===''?null:Number($('price').value),
 original_price:$('originalPrice').value===''?null:Number($('originalPrice').value),
-category:$('category').value.trim()||null,
+category:$('category').value||null,
 img:image||null,
 active:$('active').checked
 };
