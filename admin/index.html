@@ -1,15 +1,15 @@
 
 <!doctype html>
-<html lang="tr">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MAYAR KOZMETIK | Yönetim Paneli</title>
+<title>MAYAR KOZMETIK | لوحة الإدارة</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--ink:#211b20;--muted:#817780;--gold:#c49a53;--bg:#f7f5f2;--line:#ece6df;--wine:#4a1729;--red:#b43c48;--green:#26734d;--shadow:0 14px 40px #24152112}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 Tahoma,Arial,system-ui,sans-serif;direction:rtl;text-align:right}
 button,input{font:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
@@ -51,7 +51,7 @@ button{cursor:pointer}
 .search{max-width:300px;width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
 .table-wrap{overflow:auto}
 table{width:100%;border-collapse:collapse;min-width:700px}
-th,td{text-align:left;padding:13px 16px;border-bottom:1px solid #f0ece8;font-size:13px}
+th,td{text-align:right;padding:13px 16px;border-bottom:1px solid #f0ece8;font-size:13px}
 th{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:#8b8086;background:#fcfbfa}
 td strong{font-size:14px}
 .prod{display:flex;align-items:center;gap:12px;min-width:220px}
@@ -73,21 +73,37 @@ td strong{font-size:14px}
 .checkline{display:flex;align-items:center;gap:9px;margin:12px 0}
 .checkline input{width:17px;height:17px;accent-color:var(--gold)}
 .notice{margin:16px;padding:13px 15px;background:#fff8e9;border:1px solid #f0dfb9;border-radius:11px;color:#735727;font-size:13px}
-.toast{position:fixed;bottom:20px;right:20px;background:#241d22;color:white;padding:12px 17px;border-radius:11px;box-shadow:var(--shadow);z-index:20;max-width:min(420px,90vw)}
+.toast{position:fixed;bottom:20px;left:20px;right:auto;background:#241d22;color:white;padding:12px 17px;border-radius:11px;box-shadow:var(--shadow);z-index:20;max-width:min(420px,90vw)}
 @media(max-width:760px){
-.topbar{height:auto;min-height:68px;padding:13px 16px}
-.user-area span{display:none}
-.layout{padding-top:20px}
-.welcome{align-items:start;flex-direction:column}
-.stats{gap:8px}
+.login-card{padding:24px 18px}
+.topbar{gap:10px;flex-wrap:wrap;padding:13px 14px}
+.topbar>div:first-child{min-width:0}
+.topbar .brand{font-size:18px;letter-spacing:1px}
+.user-area{gap:7px}
+.user-area .btn{padding:9px 11px}
+.layout{padding:16px 10px 28px}
+.welcome{align-items:stretch;flex-direction:column}
+.welcome h1{font-size:25px}
+.welcome .btn{width:100%}
+.stats{grid-template-columns:1fr 1fr;gap:8px}
 .stat{padding:12px}
+.stat:last-child{grid-column:1/-1}
 .stat strong{font-size:21px}
-.toolbar{align-items:stretch}
-.tools{justify-content:stretch}
+.toolbar{align-items:stretch;padding:12px}
+.tabs{width:100%}
+.tab{flex:1;padding:10px 7px}
+.tools{width:100%;justify-content:stretch}
 .search{max-width:none}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{min-width:650px}
 .form-grid{grid-template-columns:1fr}
 .span2{grid-column:auto}
-.brand{font-size:19px}
+.modal-back{padding:0;place-items:end center}
+.modal{width:100%;max-height:94dvh;border-radius:18px 18px 0 0}
+.modal-head,.modal-body,.modal-foot{padding-right:16px;padding-left:16px}
+.modal-foot{position:sticky;bottom:0;background:#fff}
+.preview{height:125px}
+.toast{left:10px;right:10px;bottom:10px;max-width:none;text-align:center}
 }
 </style>
 </head>
@@ -96,87 +112,86 @@ td strong{font-size:14px}
 <section id="loginScreen" class="login-wrap">
 <div class="login-card">
 <div class="brand">MAYAR</div>
-<div class="subbrand">KOZMETIK · YÖNETİM PANELİ</div>
-<h2 style="font:500 24px Georgia,serif;margin:0 0 5px">Yönetici girişi</h2>
-<p style="color:var(--muted);font-size:13px;margin:0 0 20px">Mağaza ürünlerini yönetmek için giriş yap.</p>
+<div class="subbrand">KOZMETIK · لوحة الإدارة</div>
+<h2 style="font:500 24px Georgia,serif;margin:0 0 5px">تسجيل دخول المدير</h2>
+<p style="color:var(--muted);font-size:13px;margin:0 0 20px">سجّل الدخول لإدارة منتجات المتجر.</p>
 <form id="loginForm">
-<div class="field"><label>E-posta</label><input id="email" type="email" autocomplete="username" required placeholder="admin@ornek.com"></div>
-<div class="field"><label>Şifre</label><input id="password" type="password" autocomplete="current-password" required placeholder="••••••••"></div>
-<button class="btn full" id="loginBtn">Giriş yap</button>
+<div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" required placeholder="admin@example.com"></div>
+<div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required placeholder="••••••••"></div>
+<button class="btn full" id="loginBtn">تسجيل الدخول</button>
 <div id="loginError" class="error"></div>
 </form>
-<div class="hint">Yalnızca yetkilendirilmiş yönetici hesapları erişebilir.</div>
+<div class="hint">يُسمح بالدخول للحسابات الإدارية المصرّح بها فقط.</div>
 </div>
 </section>
 
 <div id="app" class="hidden">
 <header class="topbar">
-<div><div class="brand">MAYAR KOZMETIK</div><div class="subbrand">MAĞAZA YÖNETİM PANELİ</div></div>
-<div class="user-area"><span id="userEmail"></span><button id="logoutBtn" class="btn light">Çıkış yap</button></div>
+<div><div class="brand">MAYAR KOZMETIK</div><div class="subbrand">لوحة إدارة المتجر</div></div>
+<div class="user-area"><span id="userEmail"></span><button id="logoutBtn" class="btn light">تسجيل الخروج</button></div>
 </header>
 
 <main class="layout">
 <div class="welcome">
-<div><h1>Ürün yönetimi</h1><p>Ürün ekle, bilgilerini düzenle veya mağazadan kaldır.</p></div>
-<button id="addBtn" class="btn gold">＋ Yeni ürün ekle</button>
+<div><h1>إدارة المنتجات</h1><p>أضف المنتجات أو عدّل بياناتها أو احذفها من المتجر.</p></div>
+<button id="addBtn" class="btn gold">＋ إضافة منتج جديد</button>
 </div>
 
 <div class="stats">
-<div class="stat"><small>Kozmetik ürünleri</small><strong id="cosmeticCount">—</strong></div>
-<div class="stat"><small>Parfümler</small><strong id="perfumeCount">—</strong></div>
-<div class="stat"><small>Toplam ürün</small><strong id="totalCount">—</strong></div>
+<div class="stat"><small>منتجات التجميل</small><strong id="cosmeticCount">—</strong></div>
+<div class="stat"><small>العطور</small><strong id="perfumeCount">—</strong></div>
+<div class="stat"><small>إجمالي المنتجات</small><strong id="totalCount">—</strong></div>
 </div>
 
 <section class="panel">
 <div class="toolbar">
 <div class="tabs">
-<button class="tab active" data-kind="cosmetics">Kozmetik</button>
-<button class="tab" data-kind="perfumes">Parfüm</button>
+<button class="tab active" data-kind="cosmetics">مستحضرات التجميل</button>
+<button class="tab" data-kind="perfumes">عطر</button>
 </div>
-<div class="tools"><input id="search" class="search" placeholder="Ürünlerde ara…"></div>
+<div class="tools"><input id="search" class="search" placeholder="ابحث عن منتج…"></div>
 </div>
 <div class="table-wrap">
 <table>
-<thead><tr><th>Ürün</th><th>Kategori</th><th>Fiyat</th><th>Durum</th><th>İşlemler</th></tr></thead>
-<tbody id="productRows"><tr><td colspan="5" class="empty">Ürünler yükleniyor…</td></tr></tbody>
+<thead><tr><th>المنتج</th><th>الفئة</th><th>السعر</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+<tbody id="productRows"><tr><td colspan="5" class="empty">جارٍ تحميل المنتجات…</td></tr></tbody>
 </table>
 </div>
 <div id="loadError" class="error" style="padding:0 16px 16px"></div>
 </section>
 
-<div class="notice"><b>Öne çıkan ürün:</b> Ürünün yanındaki Düzenle butonuna basıp “Ana sayfada öne çıkan ürün olarak göster” kutusunu işaretleyerek seçebilirsin.</div>
-<div class="notice"><b>Fotoğraf:</b> Yeni ürün eklerken veya düzenlerken görseli bilgisayarından seçebilirsin. Kaydettiğinde otomatik olarak B2’ye yüklenir.</div>
+<div class="notice"><b>المنتج المميّز:</b> اضغط على تعديل بجانب المنتج، ثم فعّل خيار عرضه كمنتج مميّز في الصفحة الرئيسية.</div>
+<div class="notice"><b>الصورة:</b> يمكنك اختيار صورة من جهازك عند إضافة المنتج أو تعديله. سيتم رفعها تلقائيًا إلى B2 عند الحفظ.</div>
 </main>
 </div>
 
 <div id="modalBack" class="modal-back hidden">
 <section class="modal">
-<div class="modal-head"><h2 id="modalTitle">Yeni ürün</h2><button id="closeModal" class="btn light">✕</button></div>
+<div class="modal-head"><h2 id="modalTitle">منتج جديد</h2><button id="closeModal" class="btn light">✕</button></div>
 <form id="productForm">
 <div class="modal-body">
 <div class="form-grid">
-<div class="field span2" id="nameArWrap"><label>Ürün adı (Arapça)</label><input id="nameAr" placeholder="اسم المنتج"></div>
-<div class="field span2"><label id="nameLabel">Ürün adı</label><input id="name" required placeholder="Ürün adı"></div>
-<div class="field"><label>Fiyat (₺)</label><input id="price" type="number" min="0" step="0.01" placeholder="0"></div>
-<div class="field" id="originalWrap"><label>Eski fiyat (₺)</label><input id="originalPrice" type="number" min="0" step="0.01" placeholder="İsteğe bağlı"></div>
-<div class="field span2" id="categoryWrap"><label>Kategori</label><input id="category" placeholder="Örn. Sabun, Bakım, Deodorant"></div>
+<div class="field span2"><label id="nameLabel">اسم المنتج</label><input id="name" required placeholder="اسم المنتج"></div>
+<div class="field"><label>السعر (₺)</label><input id="price" type="number" min="0" step="0.01" placeholder="0"></div>
+<div class="field" id="originalWrap"><label>السعر السابق (₺)</label><input id="originalPrice" type="number" min="0" step="0.01" placeholder="اختياري"></div>
+<div class="field span2" id="categoryWrap"><label>الفئة</label><input id="category" placeholder="مثال: صابون، عناية، مزيل عرق"></div>
 <div class="field span2">
-<label>Ürün fotoğrafı</label>
+<label>صورة المنتج</label>
 <input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp">
-<div class="hint">Bilgisayarından JPG, PNG veya WebP görseli seç. En fazla 8 MB.</div>
+<div class="hint">اختر صورة بصيغة JPG أو PNG أو WebP من جهازك. الحد الأقصى 8 ميغابايت.</div>
 <input id="image" type="hidden">
-<img id="imagePreview" class="preview hidden" alt="Ürün görseli önizleme">
+<img id="imagePreview" class="preview hidden" alt="معاينة صورة المنتج">
 </div>
 </div>
 
-<label class="checkline"><input id="active" type="checkbox" checked> Mağazada aktif olarak göster</label>
-<label class="checkline"><input id="featuredProduct" type="checkbox"> Ana sayfada öne çıkan ürün olarak göster</label>
-<div id="featuredHint" class="hint">Bu ürünü seçersen önceki öne çıkan ürünün yerine geçer.</div>
+<label class="checkline"><input id="active" type="checkbox" checked> عرض المنتج في المتجر</label>
+<label class="checkline"><input id="featuredProduct" type="checkbox"> عرض المنتج ضمن المنتجات المميّزة في الصفحة الرئيسية</label>
+<div id="featuredHint" class="hint">عند اختيار هذا المنتج سيحل محل المنتج المميّز السابق.</div>
 <div id="formError" class="error"></div>
 </div>
 <div class="modal-foot">
-<button type="button" id="cancelBtn" class="btn light">Vazgeç</button>
-<button type="submit" id="saveBtn" class="btn gold">Kaydet</button>
+<button type="button" id="cancelBtn" class="btn light">إلغاء</button>
+<button type="submit" id="saveBtn" class="btn gold">حفظ</button>
 </div>
 </form>
 </section>
@@ -201,7 +216,7 @@ let featuredSetting=null;
 let selectedImageFile=null;
 const UPLOAD_WORKER_URL='https://b2-upload.usameismail70.workers.dev/';
 
-const money=v=>v===null||v===undefined||v===''?'—':Number(v).toLocaleString('tr-TR',{maximumFractionDigits:2})+' ₺';
+const money=v=>v===null||v===undefined||v===''?'—':Number(v).toLocaleString('ar-EG',{maximumFractionDigits:2})+' ₺';
 
 function imageUrl(v){
 if(!v)return '';
@@ -252,7 +267,7 @@ setLogin(true);
 
 async function loadAll(){
 $('loadError').textContent='';
-$('productRows').innerHTML='<tr><td colspan="5" class="empty">Ürünler yükleniyor…</td></tr>';
+$('productRows').innerHTML='<tr><td colspan="5" class="empty">جارٍ تحميل المنتجات…</td></tr>';
 
 const [a,b]=await Promise.all([
 client.from('whatsapp_products').select('*').order('id',{ascending:false}),
@@ -260,8 +275,8 @@ client.from('perfumes').select('*').order('id',{ascending:false})
 ]);
 
 if(a.error||b.error){
-$('productRows').innerHTML='<tr><td colspan="5" class="empty">Ürünler okunamadı.</td></tr>';
-$('loadError').textContent=(a.error||b.error).message+' — SQL kurulum ve RLS ayarlarını kontrol et.';
+$('productRows').innerHTML='<tr><td colspan="5" class="empty">تعذّر تحميل المنتجات.</td></tr>';
+$('loadError').textContent=(a.error||b.error).message+' — تحقّق من إعدادات SQL وRLS.';
 return;
 }
 
@@ -283,7 +298,7 @@ const {data,error}=await client.from('store_settings')
 .maybeSingle();
 
 if(error){
-$('loadError').textContent='Öne çıkan ürün ayarı okunamadı: '+error.message;
+$('loadError').textContent='تعذّرت قراءة إعداد المنتج المميّز: '+error.message;
 return;
 }
 featuredSetting=data?.value||null;
@@ -306,21 +321,21 @@ return kind==='cosmetics'?cosmetics:perfumes;
 }
 
 function render(){
-const q=$('search').value.trim().toLocaleLowerCase('tr-TR');
+const q=$('search').value.trim().toLocaleLowerCase('ar');
 const rows=current().filter(p=>
-(p.name_ar||p.name||'').toLocaleLowerCase('tr-TR').includes(q)||
-(p.category||'').toLocaleLowerCase('tr-TR').includes(q)
+(p.name||'').toLocaleLowerCase('ar').includes(q)||
+(p.category||'').toLocaleLowerCase('ar').includes(q)
 );
 
 $('productRows').innerHTML='';
 
 if(!rows.length){
-$('productRows').innerHTML='<tr><td colspan="5" class="empty">Bu bölümde ürün bulunamadı.</td></tr>';
+$('productRows').innerHTML='<tr><td colspan="5" class="empty">لا توجد منتجات في هذا القسم.</td></tr>';
 return;
 }
 
 rows.forEach(p=>{
-const name=p.name_ar||p.name||'İsimsiz ürün';
+const name=p.name||'منتج بلا اسم';
 const img=p.img||p.image_url||'';
 const tr=document.createElement('tr');
 
@@ -347,19 +362,19 @@ prod.append(image,txt);
 td.append(prod);
 
 const cat=document.createElement('td');
-cat.textContent=kind==='cosmetics'?(p.category||'—'):'Parfüm';
+cat.textContent=kind==='cosmetics'?(p.category||'—'):'عطر';
 
 const price=document.createElement('td');
-price.textContent=kind==='cosmetics'?money(p.price):'Fiyat tablosundan yönetilir';
+price.textContent=kind==='cosmetics'?money(p.price):'يُدار من جدول الأسعار';
 
 const status=document.createElement('td');
 const pill=document.createElement('span');
 pill.className='pill'+(p.active===false?' off':'');
-pill.textContent=p.active===false?'Pasif':'Aktif';
+pill.textContent=p.active===false?'غير نشط':'نشط';
 
 if(isFeatured(p)){
 pill.className+=' featured';
-pill.textContent='Öne çıkan';
+pill.textContent='مميّز';
 }
 status.append(pill);
 
@@ -369,12 +384,12 @@ actions.className='actions';
 
 const edit=document.createElement('button');
 edit.className='btn light';
-edit.textContent='Düzenle';
+edit.textContent='تعديل';
 edit.onclick=()=>openEditor(p);
 
 const del=document.createElement('button');
 del.className='btn danger';
-del.textContent='Sil';
+del.textContent='حذف';
 del.onclick=()=>removeProduct(p);
 
 actions.append(edit,del);
@@ -391,12 +406,11 @@ return !!(featuredSetting&&featuredSetting.type===kind&&String(featuredSetting.i
 function switchKind(k){
 kind=k;
 document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.kind===k));
-$('addBtn').textContent=k==='cosmetics'?'＋ Yeni kozmetik ekle':'＋ Yeni parfüm ekle';
-$('nameArWrap').classList.toggle('hidden',k==='perfumes');
+$('addBtn').textContent=k==='cosmetics'?'＋ إضافة منتج تجميل':'＋ إضافة عطر';
 $('categoryWrap').classList.toggle('hidden',k==='perfumes');
 $('originalWrap').classList.toggle('hidden',k==='perfumes');
 $('price').closest('.field').classList.toggle('hidden',k==='perfumes');
-$('nameLabel').textContent=k==='perfumes'?'Parfüm adı':'Ürün adı';
+$('nameLabel').textContent=k==='perfumes'?'اسم العطر':'اسم المنتج';
 render();
 }
 
@@ -408,10 +422,9 @@ $('imageFile').value='';
 $('active').checked=p?.active!==false;
 $('featuredProduct').checked=!!(p&&isFeatured(p));
 $('formError').textContent='';
-$('modalTitle').textContent=p?'Ürünü düzenle':'Yeni ürün ekle';
+$('modalTitle').textContent=p?'تعديل المنتج':'إضافة منتج جديد';
 
 $('name').value=p?.name||'';
-$('nameAr').value=p?.name_ar||'';
 $('price').value=p?.price??'';
 $('originalPrice').value=p?.original_price??'';
 $('category').value=p?.category||'';
@@ -446,13 +459,13 @@ const allowedTypes=['image/jpeg','image/png','image/webp'];
 if(!allowedTypes.includes(file.type)){
 selectedImageFile=null;
 $('imageFile').value='';
- toast('Sadece JPG, PNG veya WebP görsel seçebilirsin.');
+ toast('يمكنك اختيار صورة بصيغة JPG أو PNG أو WebP فقط.');
 return;
 }
 if(file.size>8*1024*1024){
 selectedImageFile=null;
 $('imageFile').value='';
- toast('Görsel en fazla 8 MB olabilir.');
+ toast('يجب ألا يتجاوز حجم الصورة 8 ميغابايت.');
 return;
 }
 
@@ -465,7 +478,7 @@ function readFileAsDataURL(file){
 return new Promise((resolve,reject)=>{
 const reader=new FileReader();
 reader.onload=()=>resolve(reader.result);
-reader.onerror=()=>reject(new Error('Görsel okunamadı.'));
+reader.onerror=()=>reject(new Error('تعذّرت قراءة الصورة.'));
 reader.readAsDataURL(file);
 });
 }
@@ -480,10 +493,10 @@ body:JSON.stringify({base64:dataUrl,contentType:file.type})
 
 const result=await response.json().catch(()=>({}));
 if(!response.ok){
-throw new Error(result.error||result.message||'B2 yükleme hatası: '+response.status);
+throw new Error(result.error||result.message||'خطأ في رفع الصورة إلى B2: '+response.status);
 }
 if(!result.key){
-throw new Error('Worker yanıtında görsel anahtarı bulunamadı.');
+throw new Error('لم يتم العثور على مفتاح الصورة في استجابة الخادم.');
 }
 return result.key;
 }
@@ -492,15 +505,15 @@ async function saveProduct(e){
 e.preventDefault();
 const saveBtn=$('saveBtn');
 saveBtn.disabled=true;
-saveBtn.textContent='Kaydediliyor...';
+saveBtn.textContent='جارٍ الحفظ...';
 $('formError').textContent='';
 
 const wasEditing=!!editing;
 const name=$('name').value.trim();
 if(!name){
-$('formError').textContent='Ürün adı gerekli.';
+$('formError').textContent='اسم المنتج مطلوب.';
 saveBtn.disabled=false;
-saveBtn.textContent='Kaydet';
+saveBtn.textContent='حفظ';
 return;
 }
 
@@ -508,7 +521,7 @@ try{
 let image=$('image').value.trim();
 
 if(selectedImageFile){
-saveBtn.textContent='Görsel B2’ye yükleniyor...';
+saveBtn.textContent='جارٍ رفع الصورة إلى B2...';
 image=await uploadImageToB2(selectedImageFile);
 $('image').value=image;
 }
@@ -517,7 +530,7 @@ let payload;
 if(kind==='cosmetics'){
 payload={
 name,
-name_ar:$('nameAr').value.trim()||null,
+name_ar:null,
 price:$('price').value===''?null:Number($('price').value),
 original_price:$('originalPrice').value===''?null:Number($('originalPrice').value),
 category:$('category').value.trim()||null,
@@ -530,58 +543,58 @@ payload={name,image_url:image||null,active:$('active').checked};
 
 const table=kind==='cosmetics'?'whatsapp_products':'perfumes';
 let result;
-saveBtn.textContent='Ürün kaydediliyor...';
+saveBtn.textContent='جارٍ حفظ المنتج...';
 
 if(editing){
 result=await client.from(table).update(payload).eq('id',editing.id);
 }else{
 result=await client.from(table).insert(payload).select('id').single();
 }
-if(result.error)throw new Error('Ürün kaydedilemedi: '+result.error.message);
+if(result.error)throw new Error('تعذّر حفظ المنتج: '+result.error.message);
 
 try{
 if($('featuredProduct').checked){
 const selectedId=editing?editing.id:result.data?.id;
-if(selectedId==null)throw new Error('Ürün kimliği alınamadı.');
+if(selectedId==null)throw new Error('تعذّر الحصول على معرّف المنتج.');
 await saveFeaturedForProduct({id:selectedId});
 }else if(editing&&isFeatured(editing)){
 await saveFeaturedForProduct(null);
 }
 }catch(err){
-throw new Error('Ürün kaydedildi ancak öne çıkan ürün ayarı güncellenemedi: '+err.message);
+throw new Error('تم حفظ المنتج، لكن تعذّر تحديث إعداد المنتج المميّز: '+err.message);
 }
 
 closeEditor();
-toast(wasEditing?'Ürün güncellendi.':'Yeni ürün eklendi.');
+toast(wasEditing?'تم تحديث المنتج.':'منتج جديد eklendi.');
 await loadAll();
 }catch(err){
-$('formError').textContent='Hata: '+(err.message||'Bilinmeyen hata');
+$('formError').textContent='خطأ: '+(err.message||'خطأ غير معروف');
 }finally{
 saveBtn.disabled=false;
-saveBtn.textContent='Kaydet';
+saveBtn.textContent='حفظ';
 }
 }
 
 async function removeProduct(p){
-const label=p.name_ar||p.name||'Bu ürün';
-if(!confirm('“'+label+'” ürününü kalıcı olarak silmek istediğine emin misin?'))return;
+const label=p.name||'هذا المنتج';
+if(!confirm('“'+label+'”؟ هل أنت متأكد أنك تريد حذف المنتج نهائيًا؟'))return;
 
 if(isFeatured(p)){
 try{
 await saveFeaturedForProduct(null);
 }catch(e){
-toast('Öne çıkan ürün ayarı kaldırılamadı: '+e.message);
+toast('مميّز ürün ayarı kaldırılamadı: '+e.message);
 return;
 }
 }
 
 const {error}=await client.from(kind==='cosmetics'?'whatsapp_products':'perfumes').delete().eq('id',p.id);
 if(error){
-toast('Silinemedi: '+error.message);
+toast('حذفinemedi: '+error.message);
 return;
 }
 
-toast('Ürün silindi.');
+toast('تم حذف المنتج.');
 await loadAll();
 }
 
