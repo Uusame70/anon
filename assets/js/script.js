@@ -227,7 +227,9 @@ function styles() {
     .product-grid .showcase-banner .product-img.default{display:block!important;opacity:1!important;visibility:visible;width:100%;height:230px;object-fit:contain;background:#fff}
     .product-grid .showcase-banner .product-img.hover{display:none!important;opacity:0!important;visibility:hidden!important}
     .product-grid .showcase-content{padding:12px;direction:rtl;text-align:right}
-    .product-grid .showcase-title{overflow-wrap:anywhere;line-height:1.6}
+    /* Kartlarda kategori yazısını gizle; ürün adını altın renkle öne çıkar */
+    .product-grid .showcase-category{display:none!important}
+    .product-grid .showcase-title{overflow-wrap:anywhere;line-height:1.6;color:#b58b42!important;font-weight:800!important}
     .mayar-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px;direction:rtl}
     .mayar-actions button{border:0;border-radius:9px;padding:10px 12px;cursor:pointer;font:inherit;font-size:13px;font-weight:700}
     .mayar-add{background:#4a1729;color:#fff;flex:1}
