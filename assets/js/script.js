@@ -847,7 +847,7 @@ function createOrderBar() {
   bar.id = "mayarOrderBar";
 
   bar.innerHTML = `<button class="mayar-bar-action" id="mayarBarFavorites" type="button" aria-label="المفضلة" title="المفضلة">♡<span class="count" id="mayarBarFavCount">0</span></button>
-    <button class="mayar-bar-action" id="mayarBarCart" type="button" aria-label="السلة" title="السلة">♧<span class="count" id="mayarBarCartCount">0</span></button>
+    <button class="mayar-bar-action" id="mayarBarCart" type="button" aria-label="السلة" title="السلة">🛍️<span class="count" id="mayarBarCartCount">0</span></button>
     <div class="total">المجموع: <b id="mayarBarTotal">0 ₺</b></div>
     <button id="mayarOrderButton" type="button">إرسال الطلب عبر واتساب</button>
     <div id="mayarShippingProgress" hidden></div>`;
