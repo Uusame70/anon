@@ -22,6 +22,7 @@ let perfumeIntensities = [];
 let perfumeSizes = [];
 let freeShippingThreshold = null;
 let perfumePrices = [];
+let perfumeGroups = [];
 let db = null;
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -299,41 +300,38 @@ function styles() {
 function renderCategories() {
   const grid = $(".product-grid");
   if (!grid) return;
-
   $("#mayarCategories")?.remove();
 
-  const groups = new Map();
-
-  items.forEach(p => categoryLabels(p.category).forEach(label =>
-    groups.set(label, (groups.get(label) || 0) + 1)
-  ));
-
+  const cosmeticGroups = new Map();
+  items.filter(p => p.type === "cosmetic").forEach(p =>
+    categoryLabels(p.category).forEach(label => cosmeticGroups.set(label, (cosmeticGroups.get(label) || 0) + 1))
+  );
   const section = document.createElement("section");
   section.id = "mayarCategories";
   section.className = "mayar-category-section";
-
+  const perfumeButtons = perfumeGroups
+    .filter(group => group.active !== false)
+    .map(group => `<button type="button" class="mayar-category" data-category="gender:${esc(group.id)}"><span class="mayar-category-name">${esc(group.label)}</span></button>`)
+    .join("");
+  const cosmeticButtons = [...cosmeticGroups.keys()].map(name =>
+    `<button type="button" class="mayar-category" data-category="cosmetic:${esc(name)}"><span class="mayar-category-name">${esc(name)}</span></button>`
+  ).join("");
   section.innerHTML = `
     <h2>تسوق حسب الفئة</h2>
     <div class="mayar-categories">
       <button type="button" class="mayar-category active" data-category="all"><span class="mayar-category-name">جميع المنتجات</span></button>
-      ${[...groups.keys()].map(name => `
-        <button type="button" class="mayar-category" data-category="${esc(name)}">
-          <span class="mayar-category-name">${esc(name)}</span>
-        </button>`).join("")}
+      ${perfumeButtons}
+      ${cosmeticButtons}
     </div>`;
-
   grid.parentElement.insertBefore(section, grid);
-
   section.addEventListener("click", e => {
-    const b = e.target.closest("[data-category]");
-    if (!b) return;
-
-    activeCategory = b.dataset.category;
-    section.querySelectorAll(".mayar-category").forEach(x => x.classList.toggle("active", x === b));
+    const button = e.target.closest("[data-category]");
+    if (!button) return;
+    activeCategory = button.dataset.category;
+    section.querySelectorAll(".mayar-category").forEach(x => x.classList.toggle("active", x === button));
     applyFilters();
   });
 }
-
 function applyFilters() {
   const grid = $(".product-grid");
   if (!grid) return;
@@ -349,8 +347,8 @@ function applyFilters() {
   ordered.forEach(p => {
     const card = [...grid.children].find(node => node.classList?.contains("showcase") && node.dataset.productId === String(p.id));
     if (!card) return;
-    const cats = categoryLabels(p.category);
-    const catOK = activeCategory === "all" || cats.includes(activeCategory);
+    const cats = p.type === "perfume" ? [p.genderLabel || "العطور"] : categoryLabels(p.category);
+    const catOK = activeCategory === "all" || (activeCategory.startsWith("gender:") ? p.type === "perfume" && String(p.genderId || "") === activeCategory.slice(7) : p.type === "cosmetic" && cats.includes(activeCategory.slice(9)));
     const nameText = String(p.name || "").toLocaleLowerCase("ar");
     const descriptionText = [p.description, ...cats].join(" ").toLocaleLowerCase("ar");
     const nameOK = !activeSearch || nameText.includes(activeSearch);
@@ -1103,9 +1101,10 @@ async function start() {
       freeShippingThreshold = Number(threshold) > 0 ? Number(threshold) : null;
     }
     updateOrderBar();
-    const [c,p,i,z,pr] = await Promise.all([
+    const [c,p,groupsResult,i,z,pr] = await Promise.all([
       db.from("whatsapp_products").select("*"),
       db.from("perfumes").select("*"),
+      db.from("categories").select("id,label,type,active,sort_order").eq("type","gender").eq("active",true).order("sort_order"),
       db.from("perfume_intensities").select("id,name,active,sort_order").eq("active",true).order("sort_order"),
       db.from("perfume_sizes").select("id,label,active,sort_order").eq("active",true).order("sort_order"),
       db.from("perfume_prices").select("id,perfume_id,intensity_id,size_id,price")
@@ -1114,6 +1113,7 @@ async function start() {
     for (const result of [c,p,i,z,pr]) {
       if (result.error) throw result.error;
     }
+    perfumeGroups = groupsResult.data || [];
 
     const cosmetics = (c.data||[])
       .filter(x=>x.active!==false)
@@ -1143,12 +1143,14 @@ async function start() {
           id:"p-"+x.id,
           sourceId:x.id,
           type:"perfume",
+          genderId:x.gender_id == null ? "" : String(x.gender_id),
+          genderLabel:perfumeGroups.find(g => String(g.id) === String(x.gender_id))?.label || "العطور",
           defaultIntensityId:row?.intensity_id || perfumeIntensities[0]?.id,
           defaultSizeId:row?.size_id || perfumeSizes[0]?.id,
           name:x.name_ar||x.name||"عطر",
           image:x.image_url||x.img,
           secondImage:x.image2_url||x.img2||x.second_image_url||x.image_url_2||x.image_2||x.secondary_image||"",
-          category:"العطور",
+          category:perfumeGroups.find(g => String(g.id) === String(x.gender_id))?.label || "العطور",
           price:row ? Number(row.price) : null,
           description:x.description_ar||x.description||""
         };
