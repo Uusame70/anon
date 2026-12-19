@@ -3255,7 +3255,7 @@ a,button,input{font-family:inherit}
 
 
 /* Remove all original Anon demo sections; keep the live MAYAR product area */
-main> :not(.product-container){display:none!important}
+main> :not(.product-container):not(#mayarFeatured){display:none!important}
 main .product-container{display:block!important}
 main .product-container .sidebar{display:none!important}
 main .product-container .product-main{display:block!important;width:100%!important}
@@ -3268,3 +3268,10 @@ footer .cta{display:none!important}
 .notification-toast,.product-minimal,.banner,.category{display:none!important}
 body{font-family:"Cairo",sans-serif}
 ::selection{background:#4a1729;color:#fff}
+
+/* MAYAR footer */
+.mayar-footer{padding:30px 16px 22px;background:#4a1729;color:#f8edf0;text-align:center;direction:rtl}
+.mayar-footer .container{display:grid;justify-items:center;gap:9px}
+.mayar-footer-brand{font-family:Georgia,serif;font-weight:700;letter-spacing:2px;color:#d8b45a;font-size:20px}
+.mayar-footer p{margin:0;color:#f1e3e7;font-size:13px;line-height:1.8}
+.mayar-footer .mayar-footer-copy{padding-top:10px;border-top:1px solid #ffffff26;width:min(100%,700px);font-size:12px;color:#dfcbd1}
