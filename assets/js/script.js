@@ -15,6 +15,9 @@ let cart = load(CART_KEY);
 let favorites = load(FAV_KEY);
 let activeCategory = "all";
 let activeSearch = "";
+let minPriceFilter = "";
+let maxPriceFilter = "";
+let sortMode = "default";
 let perfumeIntensities = [];
 let perfumeSizes = [];
 let perfumePrices = [];
@@ -155,6 +158,12 @@ function styles() {
     .mayar-category-icon{display:inline-block;margin-inline-start:6px;font-size:15px}
     .mayar-category small{display:none}
     .mayar-category-name{font-size:13px}
+    .mayar-filter-toolbar{margin:0 0 18px;padding:14px;background:#fffaf5;border:1px solid #eadbc5;border-radius:14px;direction:rtl}
+    .mayar-filter-heading{font-weight:800;color:#4a1729;margin-bottom:10px}
+    .mayar-filter-fields{display:grid;grid-template-columns:minmax(150px,1.5fr) repeat(2,minmax(95px,1fr)) auto;gap:9px;align-items:end}
+    .mayar-filter-fields label{display:flex;flex-direction:column;gap:5px;min-width:0;color:#755b60;font-size:12px;font-weight:700}
+    .mayar-filter-fields input,.mayar-filter-fields select{width:100%;min-width:0;height:40px;padding:7px 9px;border:1px solid #ddcbb0;border-radius:8px;background:#fff;color:#4a1729;font:inherit;font-size:13px}
+    #mayarClearFilters{height:40px;padding:7px 12px;border:1px solid #b58b42;border-radius:8px;background:#f4eadb;color:#4a1729;font:inherit;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
     .product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;direction:rtl}
     .product-grid>*{min-width:0}
     .product-grid .showcase{min-width:0;direction:rtl;text-align:right}
@@ -210,6 +219,7 @@ function styles() {
     }
     @media(max-width:420px){#mayarOrderBar{bottom:66px!important;width:calc(100% - 28px);padding:7px 10px;gap:8px;border-radius:11px}#mayarOrderBar .total{font-size:12px}#mayarOrderBar .total b{font-size:15px}#mayarOrderButton{padding:8px 10px;font-size:12px;border-radius:7px}}
     @media(max-width:1000px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:600px){.mayar-filter-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.mayar-filter-sort{grid-column:1/-1}}
     @media(max-width:768px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.product-grid .showcase-banner .product-img.default{height:190px}.product-grid .showcase-content{padding:10px}.product-grid .showcase-title{font-size:13px}}
     @media(max-width:600px){.mayar-detail{grid-template-columns:1fr}.mayar-detail img{height:220px}.mayar-box{padding:16px}.mayar-row{grid-template-columns:55px 1fr}.mayar-row>:last-child{grid-column:2}}
     @media(max-width:420px){.product-grid{gap:9px}.product-grid .showcase-banner .product-img.default{height:145px}.product-grid .showcase-content{padding:8px}#mayarOrderBar{padding-inline:10px}#mayarOrderButton{padding:11px 10px;font-size:13px}#mayarOrderBar .total{font-size:12px}}
@@ -262,32 +272,65 @@ function renderCategories() {
 function applyFilters() {
   const grid = $(".product-grid");
   if (!grid) return;
-
+  const min = minPriceFilter === "" ? null : Number(minPriceFilter);
+  const max = maxPriceFilter === "" ? null : Number(maxPriceFilter);
+  const ordered = [...items];
+  if (sortMode === "price-asc") ordered.sort((a,b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+  if (sortMode === "price-desc") ordered.sort((a,b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+  if (sortMode === "name") ordered.sort((a,b) => String(a.name).localeCompare(String(b.name),"ar"));
+  ordered.forEach(p => {
+    const card = [...grid.children].find(node => node.dataset.productId === String(p.id));
+    if (card) grid.append(card);
+  });
   let visibleCount = 0;
-
-  [...grid.children].forEach((card, index) => {
-    const p = items[index];
-    if (!p) return;
-
+  [...grid.children].forEach(card => {
+    const p = getItem(card.dataset.productId);
+    if (!p) { card.hidden = true; return; }
     const cats = categoryLabels(p.category);
     const catOK = activeCategory === "all" || cats.includes(activeCategory);
-    const searchableText = [p.name, ...cats].join(" ").toLocaleLowerCase("ar");
+    const searchableText = [p.name, p.description, ...cats].join(" ").toLocaleLowerCase("ar");
     const searchOK = searchableText.includes(activeSearch);
-
-    card.hidden = !(catOK && searchOK);
+    const price = p.price == null ? null : Number(p.price);
+    const minOK = min === null || (Number.isFinite(price) && price >= min);
+    const maxOK = max === null || (Number.isFinite(price) && price <= max);
+    card.hidden = !(catOK && searchOK && minOK && maxOK);
     if (!card.hidden) visibleCount++;
   });
-
   let empty = $("#mayarFilterEmpty");
   if (!empty) {
     empty = document.createElement("p");
     empty.id = "mayarFilterEmpty";
     empty.className = "mayar-filter-empty";
-    empty.textContent = "لا توجد منتجات تطابق البحث أو الفئة المحددة.";
+    empty.textContent = "لا توجد منتجات تطابق البحث أو الفلاتر المحددة."; 
     grid.insertAdjacentElement("afterend", empty);
   }
-
   empty.hidden = visibleCount > 0;
+}
+
+function renderFilterToolbar(grid) {
+  $("#mayarFilterToolbar")?.remove();
+  const toolbar = document.createElement("section");
+  toolbar.id = "mayarFilterToolbar";
+  toolbar.className = "mayar-filter-toolbar";
+  toolbar.innerHTML = '<div class="mayar-filter-heading">ابحث وحدد ما يناسبك</div><div class="mayar-filter-fields"><label class="mayar-filter-sort"><span>ترتيب المنتجات</span><select id="mayarSort"><option value="default">الترتيب الافتراضي</option><option value="price-asc">السعر: من الأقل للأعلى</option><option value="price-desc">السعر: من الأعلى للأقل</option><option value="name">الاسم: أ–ي</option></select></label><label><span>السعر من (₺)</span><input id="mayarMinPrice" type="number" min="0" inputmode="numeric" placeholder="الأقل"></label><label><span>السعر إلى (₺)</span><input id="mayarMaxPrice" type="number" min="0" inputmode="numeric" placeholder="الأعلى"></label><button type="button" id="mayarClearFilters">مسح الفلاتر</button></div>';
+  grid.parentElement.insertBefore(toolbar, grid);
+  $("#mayarSort").value = sortMode;
+  toolbar.addEventListener("input", event => {
+    if (event.target.id === "mayarMinPrice") minPriceFilter = event.target.value;
+    if (event.target.id === "mayarMaxPrice") maxPriceFilter = event.target.value;
+    applyFilters();
+  });
+  toolbar.addEventListener("change", event => {
+    if (event.target.id === "mayarSort") sortMode = event.target.value;
+    applyFilters();
+  });
+  $("#mayarClearFilters").addEventListener("click", () => {
+    minPriceFilter = ""; maxPriceFilter = ""; sortMode = "default"; activeCategory = "all"; activeSearch = "";
+    const search = $(".search-field"); if (search) search.value = "";
+    $("#mayarMinPrice").value = ""; $("#mayarMaxPrice").value = ""; $("#mayarSort").value = "default";
+    $("#mayarCategories")?.querySelectorAll(".mayar-category").forEach(button => button.classList.toggle("active", button.dataset.category === "all"));
+    applyFilters();
+  });
 }
 
 function layer(html) {
@@ -511,6 +554,7 @@ function showFav() {
 function makeCard(p, index) {
   const card = document.createElement("div");
   card.className = "showcase";
+  card.dataset.productId = String(p.id);
 
   const banner = document.createElement("div");
   banner.className = "showcase-banner";
@@ -965,6 +1009,7 @@ async function start() {
     }
 
     renderCategories();
+    renderFilterToolbar(grid);
 
     items.forEach((p,index)=>grid.append(makeCard(p,index)));
 
