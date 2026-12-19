@@ -316,6 +316,9 @@ return;
 cosmetics=a.data||[];
 perfumes=b.data||[];
 perfumeGroups=g.error?[]:(g.data||[]);
+if(g.error){
+$('loadError').textContent='مجموعات العطور غير جاهزة بعد. شغّل ملف supabase-perfume-gender-groups.sql في Supabase أولاً: '+g.error.message;
+}
 
 $('cosmeticCount').textContent=cosmetics.length;
 $('perfumeCount').textContent=perfumes.length;
