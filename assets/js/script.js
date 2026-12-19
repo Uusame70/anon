@@ -191,10 +191,10 @@ function styles() {
     .mayar-row>button[data-do="remove"]{border:0;border-radius:7px;padding:8px 10px;cursor:pointer;background:#f3eeee;color:#4a1729}
     .mayar-total{text-align:left;font-weight:bold;font-size:20px;margin-top:18px}
     .mayar-empty{text-align:center;padding:25px;color:#817780}
-    #mayarOrderBar{position:fixed;z-index:9998;bottom:12px;right:50%;transform:translateX(50%);width:min(calc(100% - 24px),620px);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));direction:rtl;background:linear-gradient(135deg,#fffdf9 0%,#f8f0e9 100%);color:#4a1729;border:1px solid #d9bd83;border-radius:16px;box-shadow:0 8px 28px rgba(74,23,41,.16)}
-    #mayarOrderBar .total{font-weight:800;white-space:nowrap;color:#4a1729}
-    #mayarOrderBar .total b{color:#9b7430;font-size:19px;margin-inline:4px}
-    #mayarOrderButton{border:1px solid #9b7430;border-radius:11px;padding:12px 15px;background:linear-gradient(135deg,#5a1d35 0%,#401326 100%);color:#fff;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 3px 10px rgba(74,23,41,.16)}
+    #mayarOrderBar{position:fixed;z-index:9998;bottom:12px;right:50%;transform:translateX(50%);width:min(calc(100% - 32px),560px);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;direction:rtl;background:rgba(255,252,247,.97);color:#4a1729;border:1px solid rgba(181,139,66,.55);border-radius:13px;box-shadow:0 3px 12px rgba(74,23,41,.09)}
+    #mayarOrderBar .total{font-size:14px;font-weight:700;white-space:nowrap;color:#4a1729}
+    #mayarOrderBar .total b{color:#98733a;font-size:16px;margin-inline:3px}
+    #mayarOrderButton{border:0;border-radius:8px;padding:9px 13px;background:#5a1d35;color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:none}
     #mayarOrderButton:disabled{opacity:.55;cursor:not-allowed}
     body{padding-bottom:100px!important}
     @media(max-width:768px){
@@ -208,7 +208,7 @@ function styles() {
       .mobile-bottom-navigation{pointer-events:auto!important}
       .mobile-bottom-navigation .action-btn{min-width:42px!important;min-height:42px!important}
     }
-    @media(max-width:420px){#mayarOrderBar{bottom:66px!important;width:calc(100% - 16px);padding:9px 11px;gap:8px}#mayarOrderBar .total{font-size:13px}#mayarOrderBar .total b{font-size:16px}#mayarOrderButton{padding:10px 10px;font-size:13px}}
+    @media(max-width:420px){#mayarOrderBar{bottom:66px!important;width:calc(100% - 28px);padding:7px 10px;gap:8px;border-radius:11px}#mayarOrderBar .total{font-size:12px}#mayarOrderBar .total b{font-size:15px}#mayarOrderButton{padding:8px 10px;font-size:12px;border-radius:7px}}
     @media(max-width:1000px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:768px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.product-grid .showcase-banner .product-img.default{height:190px}.product-grid .showcase-content{padding:10px}.product-grid .showcase-title{font-size:13px}}
     @media(max-width:600px){.mayar-detail{grid-template-columns:1fr}.mayar-detail img{height:220px}.mayar-box{padding:16px}.mayar-row{grid-template-columns:55px 1fr}.mayar-row>:last-child{grid-column:2}}
