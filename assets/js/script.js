@@ -179,6 +179,8 @@ function styles() {
     .mayar-detail img{width:100%;height:300px;object-fit:contain;background:#faf8f6}
     .mayar-detail h2{font-size:24px;line-height:1.5}
     .mayar-price{font-size:22px;font-weight:bold;color:#8a622d;margin:14px 0}\n    .mayar-option-label{display:block;font-weight:800;color:#4a1729;margin:12px 0 6px}\n    .mayar-option{display:block;width:100%;padding:12px;border:1px solid #dfd2d7;border-radius:9px;background:#fff;color:#282126;font:inherit;direction:rtl}\n    .mayar-add:disabled{opacity:.45;cursor:not-allowed}
+    .mayar-copy-link{border:1px solid #d9bd83;border-radius:9px;padding:10px 12px;background:#fffaf3;color:#4a1729;font:inherit;font-weight:700;cursor:pointer}
+    .mayar-copy-link:hover{background:#f2e6d3}
     .mayar-row{display:grid;grid-template-columns:65px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #eee;direction:rtl}
     .mayar-row img{width:65px;height:65px;object-fit:contain}
     .mayar-row-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px}
@@ -387,6 +389,35 @@ function fav(id) {
   updateCounts();
 }
 
+function productUrl(id) {
+  const url = new URL(window.location.href);
+  url.searchParams.set("product", id);
+  url.hash = "";
+  return url.toString();
+}
+
+async function copyProductLink(id) {
+  const url = productUrl(id);
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+    } else {
+      const field = document.createElement("textarea");
+      field.value = url;
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.append(field);
+      field.select();
+      document.execCommand("copy");
+      field.remove();
+    }
+    toast("تم نسخ رابط المنتج");
+  } catch (error) {
+    console.error("Copy product link failed:", error);
+    toast("تعذر نسخ الرابط، حاول مرة أخرى");
+  }
+}
+
 function details(id) {
   const p = getItem(id);
   if (!p) return;
@@ -417,6 +448,7 @@ function details(id) {
     <div class="mayar-actions">
       <button class="mayar-add" data-do="add" data-id="${esc(id)}">أضف إلى السلة</button>
       <button class="mayar-fav" data-do="fav" data-id="${esc(id)}">♡ المفضلة</button>
+      <button class="mayar-copy-link" data-do="copy-link" data-id="${esc(id)}">نسخ رابط المنتج</button>
     </div></div></div>`);
   if (isPerfume) {
     const updatePrice = () => {
@@ -548,7 +580,8 @@ function makeCard(p, index) {
   actions.innerHTML = `
     ${primaryAction}
     <button class="mayar-fav" data-do="fav" data-id="${esc(p.id)}">♡ المفضلة</button>
-    <button class="mayar-view" data-do="details" data-id="${esc(p.id)}">التفاصيل</button>`;
+    <button class="mayar-view" data-do="details" data-id="${esc(p.id)}">التفاصيل</button>
+    <button class="mayar-copy-link" data-do="copy-link" data-id="${esc(p.id)}">نسخ الرابط</button>`;
 
   content.append(category,link,priceBox,actions);
   card.append(banner,content);
@@ -780,6 +813,7 @@ function bind() {
       }
 
       if (action === "details") details(id);
+      if (action === "copy-link") copyProductLink(id);
 
       if (action === "plus" || action === "minus") {
         const key = button.dataset.key || id;
@@ -912,6 +946,9 @@ async function start() {
 
     items=[...cosmetics,...perfumes];
     activeCategory = "all";
+
+    const sharedProductId = new URLSearchParams(window.location.search).get("product");
+    if (sharedProductId && items.some(item => String(item.id) === sharedProductId)) details(sharedProductId);
 
     await renderFeaturedProduct();
 
