@@ -144,6 +144,8 @@ function styles() {
     .product-container>.container{display:block!important;width:min(100% - 24px,1200px);margin:auto}
     .product-main{width:100%!important;min-width:0}
     .product-main>.title{direction:rtl;text-align:right;margin-bottom:18px}
+    .mayar-filter-empty{margin:18px 0;padding:22px;text-align:center;color:#806b72;background:#fbf7f8;border:1px dashed #d9c7cc;border-radius:12px;direction:rtl}
+    .mayar-filter-empty[hidden]{display:none!important}
     .mayar-category-section{margin:18px 0 22px;direction:rtl}
     .mayar-category-section h2{color:#4a1729;font-size:20px;margin:0 0 12px}
     .mayar-categories{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:10px;padding:5px 2px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -242,16 +244,31 @@ function applyFilters() {
   const grid = $(".product-grid");
   if (!grid) return;
 
+  let visibleCount = 0;
+
   [...grid.children].forEach((card, index) => {
     const p = items[index];
     if (!p) return;
 
     const cats = categoryLabels(p.category);
     const catOK = activeCategory === "all" || cats.includes(activeCategory);
-    const searchOK = p.name.toLocaleLowerCase("ar").includes(activeSearch);
+    const searchableText = [p.name, ...cats].join(" ").toLocaleLowerCase("ar");
+    const searchOK = searchableText.includes(activeSearch);
 
     card.hidden = !(catOK && searchOK);
+    if (!card.hidden) visibleCount++;
   });
+
+  let empty = $("#mayarFilterEmpty");
+  if (!empty) {
+    empty = document.createElement("p");
+    empty.id = "mayarFilterEmpty";
+    empty.className = "mayar-filter-empty";
+    empty.textContent = "لا توجد منتجات تطابق البحث أو الفئة المحددة.";
+    grid.insertAdjacentElement("afterend", empty);
+  }
+
+  empty.hidden = visibleCount > 0;
 }
 
 function layer(html) {
@@ -876,6 +893,7 @@ async function start() {
       });
 
     items=[...cosmetics,...perfumes];
+    activeCategory = "all";
 
     await renderFeaturedProduct();
 
