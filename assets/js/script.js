@@ -265,16 +265,20 @@ function styles() {
     #mayarOrderButton:disabled{opacity:.55;cursor:not-allowed}
     body{padding-bottom:100px!important}
     @media(max-width:768px){
-      .mobile-bottom-navigation{display:flex!important;position:fixed!important;z-index:10001!important;bottom:8px!important;left:50%!important;transform:translateX(-50%)!important;width:auto!important;min-width:142px!important;max-width:190px!important;justify-content:center!important;align-items:center!important;gap:22px!important;background:#fffaf3!important;border:1px solid #d9bd83!important;border-radius:18px!important;box-shadow:0 4px 18px rgba(74,23,41,.16)!important;padding:2px 14px calc(2px + env(safe-area-inset-bottom))!important}
-      .mobile-bottom-navigation .action-btn{display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;color:#4a1729!important;font-size:23px!important;padding:6px 9px!important}
-      .mobile-bottom-navigation .count{background:#9b7430!important;color:#fff!important}
-      #mayarOrderBar{bottom:66px!important}
-      body{padding-bottom:170px!important}
-      .product-grid{padding-bottom:105px!important}
-      #mayarFeatured{padding-bottom:90px!important}
-      .mobile-bottom-navigation{pointer-events:auto!important}
-      .mobile-bottom-navigation .action-btn{min-width:42px!important;min-height:42px!important}
+      .mobile-bottom-navigation{display:none!important}
+      #mayarOrderBar{bottom:12px!important;width:calc(100% - 20px)!important;gap:7px!important;padding:8px 9px!important;border-radius:13px!important;flex-wrap:nowrap!important}
+      #mayarOrderBar .total{font-size:11px!important}
+      #mayarOrderBar .total b{font-size:14px!important}
+      #mayarOrderButton{padding:9px 10px!important;font-size:11px!important}
+      .mayar-bar-action{width:37px;height:37px;flex:0 0 37px}
+      body{padding-bottom:100px!important}
+      .product-grid{padding-bottom:75px!important}
+      #mayarFeatured{padding-bottom:70px!important}
     }
+    .mayar-bar-action{position:relative;display:grid;place-items:center;border:1px solid #e5d4b5;border-radius:10px;background:#fff8ee;color:#4a1729;font-size:19px;cursor:pointer}
+    .mayar-bar-action .count{position:absolute;top:-6px;right:-5px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:#9b7430;color:#fff;font-size:10px;line-height:16px;text-align:center;font-weight:800}
+    .mayar-bar-action:active{transform:scale(.95)}
+    @media(max-width:420px){#mayarOrderBar{width:calc(100% - 14px)!important;padding:7px!important;gap:5px!important}#mayarOrderButton{padding:8px 8px!important;font-size:10px!important}.mayar-bar-action{width:34px;height:34px;flex-basis:34px;font-size:17px}}
     @media(max-width:420px){#mayarOrderBar{bottom:66px!important;width:calc(100% - 28px);padding:7px 10px;gap:8px;border-radius:11px}#mayarOrderBar .total{font-size:12px}#mayarOrderBar .total b{font-size:15px}#mayarOrderButton{padding:8px 10px;font-size:12px;border-radius:7px}}
     @media(max-width:1000px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:600px){.mayar-filter-toolbar{padding:7px;margin-bottom:8px}.mayar-filter-heading{display:none}.mayar-filter-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.mayar-filter-sort{grid-column:1/-1}}
@@ -455,6 +459,10 @@ function close() {
 
 function updateCounts() {
   const count = cart.reduce((n, x) => n + x.qty, 0);
+  const barFavCount = $("#mayarBarFavCount");
+  const barCartCount = $("#mayarBarCartCount");
+  if (barFavCount) barFavCount.textContent = favorites.length;
+  if (barCartCount) barCartCount.textContent = count;
 
   document.querySelectorAll(".header-user-actions .action-btn,.mobile-bottom-navigation .action-btn").forEach(button => {
     const icon = $("ion-icon", button)?.getAttribute("name") || "";
@@ -838,12 +846,16 @@ function createOrderBar() {
   const bar = document.createElement("div");
   bar.id = "mayarOrderBar";
 
-  bar.innerHTML = `<div class="total">المجموع: <b id="mayarBarTotal">0 ₺</b></div>
+  bar.innerHTML = `<button class="mayar-bar-action" id="mayarBarFavorites" type="button" aria-label="المفضلة" title="المفضلة">♡<span class="count" id="mayarBarFavCount">0</span></button>
+    <button class="mayar-bar-action" id="mayarBarCart" type="button" aria-label="السلة" title="السلة">♧<span class="count" id="mayarBarCartCount">0</span></button>
+    <div class="total">المجموع: <b id="mayarBarTotal">0 ₺</b></div>
     <button id="mayarOrderButton" type="button">إرسال الطلب عبر واتساب</button>
     <div id="mayarShippingProgress" hidden></div>`;
 
   document.body.append(bar);
   $("#mayarOrderButton").addEventListener("click", sendWhatsAppOrder);
+  $("#mayarBarFavorites").addEventListener("click", showFav);
+  $("#mayarBarCart").addEventListener("click", showCart);
 
   updateOrderBar();
 }
