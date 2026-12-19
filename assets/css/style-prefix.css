@@ -3252,3 +3252,19 @@ a,button,input{font-family:inherit}
 .product-grid .price{color:#4a1729;font-weight:800}
 .mobile-bottom-navigation{border-top:1px solid #eee5e8}
 .mobile-bottom-navigation .action-btn:hover{color:#7b263f}
+
+
+/* Remove all original Anon demo sections; keep the live MAYAR product area */
+main> :not(.product-container){display:none!important}
+main .product-container{display:block!important}
+main .product-container .sidebar{display:none!important}
+main .product-container .product-main{display:block!important;width:100%!important}
+footer .testimonials-box,
+footer .newsletter,
+footer .blog,
+footer .service,
+footer .service-container,
+footer .cta{display:none!important}
+.notification-toast,.product-minimal,.banner,.category{display:none!important}
+body{font-family:"Cairo",sans-serif}
+::selection{background:#4a1729;color:#fff}
