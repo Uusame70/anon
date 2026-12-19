@@ -3228,3 +3228,27 @@ a,button,input{font-family:inherit}
 .title{letter-spacing:0;text-align:right}
 .footer-top .container,.footer-bottom .container{direction:rtl;text-align:right}
 @media(max-width:768px){.header-logo.mayar-brand{margin:0 auto 10px}.header-main .container{justify-content:center}}
+
+
+/* MAYAR KOZMETIK luxury palette and layout polish */
+:root{
+  --salmon-pink:#7b263f;
+  --sandy-brown:#c5a04a;
+  --bittersweet:#8b2945;
+  --ocean-green:#3f806b;
+  --eerie-black:#2a2025;
+  --onyx:#463840;
+  --cultured:#f3edf0;
+  --mayar-burgundy:#4a1729;
+  --mayar-gold:#c5a04a;
+}
+.header-main{border-bottom:1px solid #eadfe3}
+.search-btn:hover,.menu-top .menu-title{color:var(--mayar-burgundy)}
+.product-grid .showcase{border:1px solid #eee5e8;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 5px 18px rgba(74,23,41,.055);transition:transform .2s ease,box-shadow .2s ease}
+.product-grid .showcase:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(74,23,41,.12)}
+.product-grid .showcase-banner{background:#fff}
+.product-grid .showcase-content{padding:14px}
+.product-grid .showcase-category{color:#a27e39;font-weight:700}
+.product-grid .price{color:#4a1729;font-weight:800}
+.mobile-bottom-navigation{border-top:1px solid #eee5e8}
+.mobile-bottom-navigation .action-btn:hover{color:#7b263f}
