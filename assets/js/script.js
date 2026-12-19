@@ -321,8 +321,8 @@ function add(id, options = {}) {
   const unitPrice = p.type === "perfume"
     ? (priceRow ? Number(priceRow.price) : null)
     : (Number(p.price) || 0);
-  if (p.type === "perfume" && unitPrice == null) {
-    toast("هذا الخيار غير متوفر حالياً");
+  if (p.type === "perfume" && (!Number.isFinite(unitPrice) || unitPrice < 0)) {
+    toast("هذا الخيار غير متوفر حالياً، اختر تركيزاً وحجماً آخر");
     return;
   }
   const intensity = perfumeIntensities.find(x => String(x.id) === String(intensityId));
@@ -393,10 +393,11 @@ function details(id) {
       const row = perfumePrices.find(x => String(x.perfume_id) === String(p.sourceId) &&
         String(x.intensity_id) === String(intensityId) &&
         String(x.size_id) === String(sizeId));
+      const validPrice = row && Number.isFinite(Number(row.price)) && Number(row.price) >= 0;
       const priceEl = $("#mayarDetailPrice");
-      if (priceEl) priceEl.textContent = money(row?.price);
+      if (priceEl) priceEl.textContent = validPrice ? money(Number(row.price)) : "هذا الخيار غير متوفر";
       const addButton = $("#mayarContent .mayar-add");
-      if (addButton) addButton.disabled = !row;
+      if (addButton) addButton.disabled = !validPrice;
     };
     $("#mayarIntensity")?.addEventListener("change", updatePrice);
     $("#mayarSize")?.addEventListener("change", updatePrice);
@@ -614,6 +615,22 @@ async function sendWhatsAppOrder() {
   if (!rows.length) {
     toast("السلة فارغة");
     return;
+  }
+
+  // Recheck perfume prices against the latest catalog before recording the order.
+  for (const row of rows) {
+    if (row.p.type !== "perfume") continue;
+    const currentPrice = perfumePrices.find(x =>
+      String(x.perfume_id) === String(row.p.sourceId) &&
+      String(x.intensity_id) === String(row.intensityId) &&
+      String(x.size_id) === String(row.sizeId)
+    );
+    if (!currentPrice || !Number.isFinite(Number(currentPrice.price)) || Number(currentPrice.price) < 0) {
+      toast("تغيّر سعر أحد خيارات العطور أو لم يعد متاحاً. افتح المنتج واختر الخيارات من جديد.");
+      showCart();
+      return;
+    }
+    row.unitPrice = Number(currentPrice.price);
   }
 
   if (!db) {
