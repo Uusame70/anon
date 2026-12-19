@@ -158,12 +158,13 @@ function styles() {
     .mayar-category-icon{display:inline-block;margin-inline-start:6px;font-size:15px}
     .mayar-category small{display:none}
     .mayar-category-name{font-size:13px}
-    .mayar-filter-toolbar{margin:0 0 18px;padding:14px;background:#fffaf5;border:1px solid #eadbc5;border-radius:14px;direction:rtl}
-    .mayar-filter-heading{font-weight:800;color:#4a1729;margin-bottom:10px}
-    .mayar-filter-fields{display:grid;grid-template-columns:minmax(150px,1.5fr) repeat(2,minmax(95px,1fr)) auto;gap:9px;align-items:end}
-    .mayar-filter-fields label{display:flex;flex-direction:column;gap:5px;min-width:0;color:#755b60;font-size:12px;font-weight:700}
-    .mayar-filter-fields input,.mayar-filter-fields select{width:100%;min-width:0;height:40px;padding:7px 9px;border:1px solid #ddcbb0;border-radius:8px;background:#fff;color:#4a1729;font:inherit;font-size:13px}
-    #mayarClearFilters{height:40px;padding:7px 12px;border:1px solid #b58b42;border-radius:8px;background:#f4eadb;color:#4a1729;font:inherit;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+    .mayar-filter-toolbar{margin:0 0 10px;padding:8px 10px;background:#fffaf5;border:1px solid #eadbc5;border-radius:10px;direction:rtl}
+    .mayar-filter-heading{font-size:12px;font-weight:800;color:#4a1729;margin-bottom:5px}
+    .mayar-filter-fields{display:grid;grid-template-columns:minmax(130px,1.5fr) repeat(2,minmax(80px,1fr)) auto;gap:6px;align-items:end}
+    .mayar-filter-fields label{display:flex;flex-direction:column;gap:2px;min-width:0;color:#755b60;font-size:10px;font-weight:700}
+    .mayar-filter-fields input,.mayar-filter-fields select{width:100%;min-width:0;height:32px;padding:4px 7px;border:1px solid #ddcbb0;border-radius:7px;background:#fff;color:#4a1729;font:inherit;font-size:11px}
+    #mayarClearFilters{height:32px;padding:4px 9px;border:1px solid #b58b42;border-radius:7px;background:#f4eadb;color:#4a1729;font:inherit;font-size:10px;font-weight:800;white-space:nowrap;cursor:pointer}
+    .mayar-search-group-title{grid-column:1/-1;padding:9px 11px;margin-top:5px;border-right:3px solid #b58b42;background:#fff8ed;color:#4a1729;border-radius:7px;font-size:13px;font-weight:800;direction:rtl;text-align:right}
     .product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;direction:rtl}
     .product-grid>*{min-width:0}
     .product-grid .showcase{min-width:0;direction:rtl;text-align:right}
@@ -219,7 +220,7 @@ function styles() {
     }
     @media(max-width:420px){#mayarOrderBar{bottom:66px!important;width:calc(100% - 28px);padding:7px 10px;gap:8px;border-radius:11px}#mayarOrderBar .total{font-size:12px}#mayarOrderBar .total b{font-size:15px}#mayarOrderButton{padding:8px 10px;font-size:12px;border-radius:7px}}
     @media(max-width:1000px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-    @media(max-width:600px){.mayar-filter-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.mayar-filter-sort{grid-column:1/-1}}
+    @media(max-width:600px){.mayar-filter-toolbar{padding:7px;margin-bottom:8px}.mayar-filter-heading{display:none}.mayar-filter-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.mayar-filter-sort{grid-column:1/-1}}
     @media(max-width:768px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.product-grid .showcase-banner .product-img.default{height:190px}.product-grid .showcase-content{padding:10px}.product-grid .showcase-title{font-size:13px}}
     @media(max-width:600px){.mayar-detail{grid-template-columns:1fr}.mayar-detail img{height:220px}.mayar-box{padding:16px}.mayar-row{grid-template-columns:55px 1fr}.mayar-row>:last-child{grid-column:2}}
     @media(max-width:420px){.product-grid{gap:9px}.product-grid .showcase-banner .product-img.default{height:145px}.product-grid .showcase-content{padding:8px}#mayarOrderBar{padding-inline:10px}#mayarOrderButton{padding:11px 10px;font-size:13px}#mayarOrderBar .total{font-size:12px}}
@@ -272,30 +273,59 @@ function renderCategories() {
 function applyFilters() {
   const grid = $(".product-grid");
   if (!grid) return;
+  grid.querySelectorAll(".mayar-search-group-title").forEach(node => node.remove());
   const min = minPriceFilter === "" ? null : Number(minPriceFilter);
   const max = maxPriceFilter === "" ? null : Number(maxPriceFilter);
   const ordered = [...items];
   if (sortMode === "price-asc") ordered.sort((a,b) => (Number(a.price) || 0) - (Number(b.price) || 0));
   if (sortMode === "price-desc") ordered.sort((a,b) => (Number(b.price) || 0) - (Number(a.price) || 0));
   if (sortMode === "name") ordered.sort((a,b) => String(a.name).localeCompare(String(b.name),"ar"));
+  const nameMatches = [];
+  const descriptionMatches = [];
   ordered.forEach(p => {
-    const card = [...grid.children].find(node => node.dataset.productId === String(p.id));
-    if (card) grid.append(card);
-  });
-  let visibleCount = 0;
-  [...grid.children].forEach(card => {
-    const p = getItem(card.dataset.productId);
-    if (!p) { card.hidden = true; return; }
+    const card = [...grid.children].find(node => node.classList?.contains("showcase") && node.dataset.productId === String(p.id));
+    if (!card) return;
     const cats = categoryLabels(p.category);
     const catOK = activeCategory === "all" || cats.includes(activeCategory);
-    const searchableText = [p.name, p.description, ...cats].join(" ").toLocaleLowerCase("ar");
-    const searchOK = searchableText.includes(activeSearch);
+    const nameText = String(p.name || "").toLocaleLowerCase("ar");
+    const descriptionText = [p.description, ...cats].join(" ").toLocaleLowerCase("ar");
+    const nameOK = !activeSearch || nameText.includes(activeSearch);
+    const descriptionOK = !activeSearch || descriptionText.includes(activeSearch);
     const price = p.price == null ? null : Number(p.price);
     const minOK = min === null || (Number.isFinite(price) && price >= min);
     const maxOK = max === null || (Number.isFinite(price) && price <= max);
-    card.hidden = !(catOK && searchOK && minOK && maxOK);
-    if (!card.hidden) visibleCount++;
+    const matchesBase = catOK && minOK && maxOK;
+    card.hidden = true;
+    if (!matchesBase) return;
+    if (nameOK) nameMatches.push(card);
+    else if (descriptionOK) descriptionMatches.push(card);
   });
+  const appendGroup = (label, cards) => {
+    if (!cards.length) return;
+    const heading = document.createElement("div");
+    heading.className = "mayar-search-group-title";
+    heading.textContent = label;
+    grid.append(heading, ...cards);
+    cards.forEach(card => { card.hidden = false; });
+  };
+  if (activeSearch) {
+    appendGroup("المنتجات المطابقة في الاسم", nameMatches);
+    appendGroup("نتائج مطابقة في الوصف", descriptionMatches);
+  } else {
+    ordered.forEach(p => {
+      const card = [...grid.children].find(node => node.classList?.contains("showcase") && node.dataset.productId === String(p.id));
+      if (!card) return;
+      const cats = categoryLabels(p.category);
+      const catOK = activeCategory === "all" || cats.includes(activeCategory);
+      const price = p.price == null ? null : Number(p.price);
+      const minOK = min === null || (Number.isFinite(price) && price >= min);
+      const maxOK = max === null || (Number.isFinite(price) && price <= max);
+      card.hidden = !(catOK && minOK && maxOK);
+      grid.append(card);
+    });
+  }
+  const visibleCount = nameMatches.length + descriptionMatches.length;
+  const hasVisible = activeSearch ? visibleCount > 0 : [...grid.children].some(node => node.classList?.contains("showcase") && !node.hidden);
   let empty = $("#mayarFilterEmpty");
   if (!empty) {
     empty = document.createElement("p");
@@ -304,9 +334,8 @@ function applyFilters() {
     empty.textContent = "لا توجد منتجات تطابق البحث أو الفلاتر المحددة."; 
     grid.insertAdjacentElement("afterend", empty);
   }
-  empty.hidden = visibleCount > 0;
+  empty.hidden = hasVisible;
 }
-
 function renderFilterToolbar(grid) {
   $("#mayarFilterToolbar")?.remove();
   const toolbar = document.createElement("section");
