@@ -184,12 +184,13 @@ function styles() {
     .mayar-row button{border:0;border-radius:7px;padding:7px 10px;cursor:pointer;background:#f3eeee;color:#4a1729}
     .mayar-total{text-align:left;font-weight:bold;font-size:20px;margin-top:18px}
     .mayar-empty{text-align:center;padding:25px;color:#817780}
-    #mayarOrderBar{position:fixed;z-index:9998;bottom:0;right:0;left:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px calc(11px + env(safe-area-inset-bottom));direction:rtl;background:#1d2d49;color:#fff;box-shadow:0 -5px 20px #0002}
-    #mayarOrderBar .total{font-weight:800;white-space:nowrap}
-    #mayarOrderBar .total b{color:#e8ca51;font-size:19px;margin-inline:4px}
-    #mayarOrderButton{border:0;border-radius:9px;padding:12px 15px;background:#20a85a;color:#fff;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
+    #mayarOrderBar{position:fixed;z-index:9998;bottom:12px;right:50%;transform:translateX(50%);width:min(calc(100% - 24px),620px);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));direction:rtl;background:linear-gradient(135deg,#fffdf9 0%,#f8f0e9 100%);color:#4a1729;border:1px solid #d9bd83;border-radius:16px;box-shadow:0 8px 28px rgba(74,23,41,.16)}
+    #mayarOrderBar .total{font-weight:800;white-space:nowrap;color:#4a1729}
+    #mayarOrderBar .total b{color:#9b7430;font-size:19px;margin-inline:4px}
+    #mayarOrderButton{border:1px solid #9b7430;border-radius:11px;padding:12px 15px;background:linear-gradient(135deg,#5a1d35 0%,#401326 100%);color:#fff;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 3px 10px rgba(74,23,41,.16)}
     #mayarOrderButton:disabled{opacity:.55;cursor:not-allowed}
-    body{padding-bottom:76px!important}
+    body{padding-bottom:100px!important}
+    @media(max-width:420px){#mayarOrderBar{bottom:8px;width:calc(100% - 16px);padding:10px 11px calc(10px + env(safe-area-inset-bottom));gap:8px}#mayarOrderBar .total{font-size:13px}#mayarOrderBar .total b{font-size:16px}#mayarOrderButton{padding:11px 10px;font-size:13px}}
     @media(max-width:1000px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:768px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.product-grid .showcase-banner .product-img.default{height:190px}.product-grid .showcase-content{padding:10px}.product-grid .showcase-title{font-size:13px}}
     @media(max-width:600px){.mayar-detail{grid-template-columns:1fr}.mayar-detail img{height:220px}.mayar-box{padding:16px}.mayar-row{grid-template-columns:55px 1fr}.mayar-row>:last-child{grid-column:2}}
