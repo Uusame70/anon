@@ -377,8 +377,8 @@ function applyFilters() {
     ordered.forEach(p => {
       const card = [...grid.children].find(node => node.classList?.contains("showcase") && node.dataset.productId === String(p.id));
       if (!card) return;
-      const cats = categoryLabels(p.category);
-      const catOK = activeCategory === "all" || cats.includes(activeCategory);
+      const cats = p.type === "perfume" ? [p.genderLabel || "العطور"] : categoryLabels(p.category);
+      const catOK = activeCategory === "all" || (activeCategory.startsWith("gender:") ? p.type === "perfume" && String(p.genderId || "") === activeCategory.slice(7) : p.type === "cosmetic" && cats.includes(activeCategory.slice(9)));
       const price = p.price == null ? null : Number(p.price);
       const minOK = min === null || (Number.isFinite(price) && price >= min);
       const maxOK = max === null || (Number.isFinite(price) && price <= max);
