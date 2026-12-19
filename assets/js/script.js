@@ -814,7 +814,7 @@ async function start() {
       db.from("whatsapp_products").select("*"),
       db.from("perfumes").select("*"),
       db.from("perfume_intensities").select("id,name,active,sort_order").eq("active",true).order("sort_order"),
-      db.from("perfume_sizes").select("id,label,name,active,sort_order").eq("active",true).order("sort_order"),
+      db.from("perfume_sizes").select("id,label,active,sort_order").eq("active",true).order("sort_order"),
       db.from("perfume_prices").select("id,perfume_id,intensity_id,size_id,price")
     ]);
 
