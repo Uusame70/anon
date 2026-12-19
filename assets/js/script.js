@@ -281,10 +281,12 @@ function styles() {
     @media(max-width:768px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.product-grid .showcase-banner .product-img.default{height:190px}.product-grid .showcase-content{padding:10px}.product-grid .showcase-title{font-size:13px}}
     @media(max-width:600px){.mayar-detail{grid-template-columns:1fr}.mayar-detail img{height:220px}.mayar-box{padding:16px}.mayar-row{grid-template-columns:55px 1fr}.mayar-row>:last-child{grid-column:2}}
     @media(max-width:420px){.product-grid{gap:9px}.product-grid .showcase-banner .product-img.default{height:145px}.product-grid .showcase-content{padding:8px}#mayarOrderBar{padding-inline:10px}#mayarOrderButton{padding:11px 10px;font-size:13px}#mayarOrderBar .total{font-size:12px}}
-    #mayarBackToTop{position:fixed;left:18px;bottom:82px;z-index:9997;width:42px;height:42px;border:1px solid #d9bd83;border-radius:50%;background:#fffaf5;color:#4a1729;box-shadow:0 3px 12px rgba(74,23,41,.13);font-size:20px;cursor:pointer;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s}
+    #mayarBackToTop{position:fixed;right:18px;bottom:82px;z-index:9997;width:42px;height:42px;display:grid;place-items:center;border:1px solid #d9bd83;border-radius:50%;background:linear-gradient(145deg,#68263b,#3d1223);color:#f4d89d;box-shadow:0 5px 16px rgba(61,18,35,.28),inset 0 1px 0 rgba(255,255,255,.16);font-size:22px;font-weight:700;line-height:1;cursor:pointer;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s,box-shadow .2s}
     #mayarBackToTop.visible{opacity:1;visibility:visible;transform:translateY(0)}
+    #mayarBackToTop:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(61,18,35,.34),inset 0 1px 0 rgba(255,255,255,.2)}
+    #mayarBackToTop:active{transform:translateY(0) scale(.94)}
     #mayarBackToTop:focus-visible{outline:2px solid #9b7430;outline-offset:3px}
-    @media(max-width:768px){#mayarBackToTop{left:12px;bottom:124px;width:38px;height:38px;font-size:18px}}
+    @media(max-width:768px){#mayarBackToTop{right:12px;bottom:124px;width:38px;height:38px;font-size:20px}}
   `;
 
   document.head.append(style);
