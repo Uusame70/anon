@@ -161,6 +161,15 @@ table{min-width:650px}
 <div id="loadError" class="error" style="padding:0 16px 16px"></div>
 </section>
 
+<section class="panel" style="margin-top:20px;padding:20px">
+<h2 style="margin:0 0 5px;font-size:20px">إعدادات الشحن</h2>
+<p style="margin:0 0 14px;color:var(--muted);font-size:13px">حدد قيمة الطلب التي يحصل عندها العميل على شحن مجاني. سيظهر التقدم تلقائياً في واجهة المتجر.</p>
+<div class="form-grid" style="max-width:520px">
+<div class="field span2"><label for="freeShippingThreshold">حد الشحن المجاني (₺)</label><input id="freeShippingThreshold" type="number" min="1" step="0.01" placeholder="أدخل المبلغ المطلوب"></div>
+</div>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button id="saveShippingSettings" class="btn gold" type="button">حفظ إعدادات الشحن</button><span id="shippingSettingsStatus" class="hint" aria-live="polite"></span></div>
+<div id="shippingSettingsError" class="error"></div>
+</section>
 <div class="notice"><b>المنتج المميّز:</b> اضغط على تعديل بجانب المنتج، ثم فعّل خيار عرضه كمنتج مميّز في الصفحة الرئيسية.</div>
 <div class="notice"><b>الصورة:</b> يمكنك اختيار صورة من جهازك عند إضافة المنتج أو تعديله. سيتم رفعها تلقائيًا إلى B2 عند الحفظ.</div>
 </main>
@@ -309,6 +318,7 @@ $('perfumeCount').textContent=perfumes.length;
 $('totalCount').textContent=cosmetics.length+perfumes.length;
 
 await loadFeaturedSetting();
+await loadShippingSettings();
 render();
 }
 
@@ -323,6 +333,47 @@ $('loadError').textContent='تعذّرت قراءة إعداد المنتج ال
 return;
 }
 featuredSetting=data?.value||null;
+}
+
+async function loadShippingSettings(){
+$('shippingSettingsError').textContent='';
+$('shippingSettingsStatus').textContent='جارٍ تحميل الإعداد…';
+const {data,error}=await client.from('store_settings').select('value').eq('key','free_shipping_threshold').maybeSingle();
+if(error){
+$('shippingSettingsStatus').textContent='';
+$('shippingSettingsError').textContent='تعذّر تحميل إعداد الشحن: '+error.message;
+return;
+}
+const raw=data?.value;
+const value=raw&&typeof raw==='object'&&'amount' in raw?raw.amount:raw;
+$('freeShippingThreshold').value=value==null?'':String(value);
+$('shippingSettingsStatus').textContent=value==null?'لم يتم تحديد حد الشحن المجاني بعد.':'تم تحميل الإعداد الحالي.';
+}
+
+async function saveShippingSettings(){
+const input=$('freeShippingThreshold');
+const amount=Number(input.value);
+$('shippingSettingsError').textContent='';
+if(input.value.trim()===''||!Number.isFinite(amount)||amount<=0){
+$('shippingSettingsError').textContent='أدخل مبلغاً صحيحاً أكبر من صفر.';
+return;
+}
+const button=$('saveShippingSettings');
+button.disabled=true;
+button.textContent='جارٍ الحفظ…';
+const {error}=await client.from('store_settings').upsert({
+key:'free_shipping_threshold',
+value:{amount},
+updated_at:new Date().toISOString()
+},{onConflict:'key'});
+button.disabled=false;
+button.textContent='حفظ إعدادات الشحن';
+if(error){
+$('shippingSettingsError').textContent='تعذّر حفظ الإعداد: '+error.message;
+return;
+}
+$('shippingSettingsStatus').textContent='تم حفظ حد الشحن المجاني بنجاح.';
+toast('تم حفظ إعدادات الشحن.');
 }
 
 async function saveFeaturedForProduct(product){
@@ -736,6 +787,7 @@ session=null;
 setLogin(true);
 };
 
+$('saveShippingSettings').onclick=saveShippingSettings;
 $('addBtn').onclick=()=>openEditor();
 $('priceManagerBtn').onclick=async()=>{$('priceModalBack').classList.remove('hidden');await loadPriceManager();};
 $('closePriceModal').onclick=closePriceManager;
