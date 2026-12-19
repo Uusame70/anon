@@ -230,17 +230,14 @@ function styles() {
     /* Kartlarda kategori yazısını gizle; ürün adını altın renkle öne çıkar */
     .product-grid .showcase-category{display:none!important}
     .product-grid .showcase-title{overflow-wrap:anywhere;line-height:1.6;color:#b58b42!important;font-weight:800!important}
-    .mayar-actions{display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:7px;margin-top:12px;direction:rtl}
-    .mayar-actions button{width:100%;min-width:0;min-height:40px;border:0;border-radius:9px;padding:9px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}
+    .mayar-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px;direction:rtl}
+    .mayar-actions button{width:100%;min-width:0;min-height:39px;border:0;border-radius:9px;padding:8px 5px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}
     .mayar-add{background:#4a1729;color:#fff}
     .mayar-fav{display:grid;place-items:center;padding:0!important;background:#f4e9ec;color:#7d243e;font-size:0!important;border:1px solid #eedde2!important}
-    .mayar-fav::before{content:"♡";font-size:23px;line-height:1}
+    .mayar-fav::before{content:"♡";font-size:22px;line-height:1}
     .mayar-fav.active{background:#7d243e;color:#fff}
     .mayar-fav.active::before{content:"♥"}
-    .mayar-view,.mayar-copy-link{background:#f7f3ee;color:#4a1729;border:1px solid #eee4d9!important}
-    .product-grid .mayar-actions .mayar-view,.product-grid .mayar-actions .mayar-copy-link{min-height:34px;padding:7px 8px;font-size:11px}
-    .product-grid .mayar-actions .mayar-view{grid-column:1}
-    .product-grid .mayar-actions .mayar-copy-link{grid-column:2;grid-row:2}
+    .mayar-view,.mayar-copy-link{background:#f7f3ee;color:#4a1729;border:1px solid #eee4d9!important;font-size:11px!important;min-height:35px!important;padding:7px 4px!important}
     #mayarLayer{display:none;position:fixed;inset:0;background:#171017aa;z-index:10000;padding:15px;overflow:auto;align-items:center;justify-content:center;direction:rtl}
     #mayarLayer.open{display:flex}
     .mayar-box{background:#fff;color:#211b20;border-radius:16px;padding:22px;width:min(760px,100%);max-height:92vh;overflow:auto;position:relative;direction:rtl;text-align:right}
