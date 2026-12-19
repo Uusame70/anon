@@ -308,8 +308,6 @@ function renderCategories() {
     groups.set(label, (groups.get(label) || 0) + 1)
   ));
 
-  const icons = {"العطور":"🌸","مستحضرات التجميل":"🧴","منتجات العناية":"✨","العناية بالبشرة":"🫧","العناية بالشعر":"🫧","الصابون":"🧼","البخور":"🌿","الإكسسوارات":"💎","الهدايا":"🎁","أخرى":"🛍️"};
-
   const section = document.createElement("section");
   section.id = "mayarCategories";
   section.className = "mayar-category-section";
@@ -317,10 +315,9 @@ function renderCategories() {
   section.innerHTML = `
     <h2>تسوق حسب الفئة</h2>
     <div class="mayar-categories">
-      <button type="button" class="mayar-category active" data-category="all">🛍️ <span class="mayar-category-name">جميع المنتجات</span></button>
+      <button type="button" class="mayar-category active" data-category="all"><span class="mayar-category-name">جميع المنتجات</span></button>
       ${[...groups.keys()].map(name => `
         <button type="button" class="mayar-category" data-category="${esc(name)}">
-          <span class="mayar-category-icon">${icons[name] || "✨"}</span>
           <span class="mayar-category-name">${esc(name)}</span>
         </button>`).join("")}
     </div>`;
