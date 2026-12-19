@@ -564,7 +564,7 @@ async function renderFeaturedProduct() {
 
     price.textContent = money(product.price);
 
-    addButton.onclick = () => add(product.id);
+    addButton.onclick = () => product.type === "perfume" ? details(product.id) : add(product.id);
 
     section.hidden = false;
 
@@ -816,23 +816,20 @@ async function start() {
     perfumeIntensities = i.data || [];
     perfumeSizes = z.data || [];
     perfumePrices = pr.data || [];
-    const defaultIntensity = perfumeIntensities[0];
-    const defaultSize = perfumeSizes[0];
-
     const perfumes=(p.data||[])
       .filter(x=>x.active!==false)
       .map(x=>{
         const row=perfumePrices.find(y=>
-          String(y.perfume_id)===String(x.id)&&
-          String(y.intensity_id)===String(defaultIntensity?.id)&&
-          String(y.size_id)===String(defaultSize?.id)
+          String(y.perfume_id)===String(x.id) &&
+          perfumeIntensities.some(v=>String(v.id)===String(y.intensity_id)) &&
+          perfumeSizes.some(v=>String(v.id)===String(y.size_id))
         );
         return {
           id:"p-"+x.id,
           sourceId:x.id,
           type:"perfume",
-          defaultIntensityId:defaultIntensity?.id,
-          defaultSizeId:defaultSize?.id,
+          defaultIntensityId:row?.intensity_id || perfumeIntensities[0]?.id,
+          defaultSizeId:row?.size_id || perfumeSizes[0]?.id,
           name:x.name_ar||x.name||"عطر",
           image:x.image_url||x.img,
           category:"العطور",
