@@ -285,7 +285,7 @@ function styles() {
     #mayarBackToTop.visible{opacity:1;visibility:visible;transform:translateY(0)}
     #mayarBackToTop:focus-visible{outline:2px solid #9b7430;outline-offset:3px}
     @media(max-width:768px){#mayarBackToTop{left:12px;bottom:124px;width:38px;height:38px;font-size:18px}}
-  `);
+  `;
 
   document.head.append(style);
 }
@@ -1081,12 +1081,16 @@ async function start() {
       .select("value")
       .eq("key", "free_shipping_threshold")
       .maybeSingle();
-    if (shippingSetting.error) throw shippingSetting.error;
-    const configuredAmount = shippingSetting.data?.value;
-    const threshold = configuredAmount && typeof configuredAmount === "object"
-      ? configuredAmount.amount
-      : configuredAmount;
-    freeShippingThreshold = Number(threshold) > 0 ? Number(threshold) : null;
+    if (shippingSetting.error) {
+      console.warn("Kargo ücretsiz eşik ayarı okunamadı; ürünler yüklenmeye devam edecek:", shippingSetting.error);
+      freeShippingThreshold = null;
+    } else {
+      const configuredAmount = shippingSetting.data?.value;
+      const threshold = configuredAmount && typeof configuredAmount === "object"
+        ? configuredAmount.amount
+        : configuredAmount;
+      freeShippingThreshold = Number(threshold) > 0 ? Number(threshold) : null;
+    }
     updateOrderBar();
     const [c,p,i,z,pr] = await Promise.all([
       db.from("whatsapp_products").select("*"),
