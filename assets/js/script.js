@@ -20,6 +20,7 @@ let maxPriceFilter = "";
 let sortMode = "default";
 let perfumeIntensities = [];
 let perfumeSizes = [];
+let freeShippingThreshold = null;
 let perfumePrices = [];
 let db = null;
 
@@ -202,6 +203,11 @@ function styles() {
     .mayar-total{text-align:left;font-weight:bold;font-size:20px;margin-top:18px}
     .mayar-empty{text-align:center;padding:25px;color:#817780}
     #mayarOrderBar{position:fixed;z-index:9998;bottom:12px;right:50%;transform:translateX(50%);width:min(calc(100% - 32px),560px);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;direction:rtl;background:rgba(255,252,247,.97);color:#4a1729;border:1px solid rgba(181,139,66,.55);border-radius:13px;box-shadow:0 3px 12px rgba(74,23,41,.09)}
+    #mayarShippingProgress{grid-column:1/-1;width:100%;font-size:11px;color:#755b60;line-height:1.4}
+    #mayarShippingProgress[hidden]{display:none!important}
+    #mayarShippingProgress .track{height:5px;margin-top:5px;border-radius:99px;background:#eadfdc;overflow:hidden}
+    #mayarShippingProgress .fill{height:100%;width:0;background:linear-gradient(90deg,#b58b42,#d8b96f);border-radius:99px;transition:width .25s}
+    #mayarOrderBar{flex-wrap:wrap}
     #mayarOrderBar .total{font-size:14px;font-weight:700;white-space:nowrap;color:#4a1729}
     #mayarOrderBar .total b{color:#98733a;font-size:16px;margin-inline:3px}
     #mayarOrderButton{border:0;border-radius:8px;padding:9px 13px;background:#5a1d35;color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:none}
@@ -752,9 +758,24 @@ function cartTotal() {
 function updateOrderBar() {
   const total = $("#mayarBarTotal");
   const button = $("#mayarOrderButton");
+  const progress = $("#mayarShippingProgress");
+  const amount = cartTotal();
 
-  if (total) total.textContent = money(cartTotal());
+  if (total) total.textContent = money(amount);
   if (button) button.disabled = cart.length === 0;
+  if (progress) {
+    if (freeShippingThreshold && freeShippingThreshold > 0) {
+      progress.hidden = false;
+      const percent = Math.min(100, amount / freeShippingThreshold * 100);
+      const remaining = Math.max(0, freeShippingThreshold - amount);
+      progress.innerHTML = amount >= freeShippingThreshold
+        ? '<strong>ممتاز! حصلت على شحن مجاني 🎉</strong><div class="track"><div class="fill" style="width:100%"></div></div>'
+        : '<span>أضف بقيمة <strong>' + money(remaining) + '</strong> لتحصل على شحن مجاني</span><div class="track"><div class="fill" style="width:' + percent.toFixed(1) + '%"></div></div>';
+    } else {
+      progress.hidden = true;
+      progress.textContent = "";
+    }
+  }
 }
 
 function createOrderBar() {
@@ -764,7 +785,8 @@ function createOrderBar() {
   bar.id = "mayarOrderBar";
 
   bar.innerHTML = `<div class="total">المجموع: <b id="mayarBarTotal">0 ₺</b></div>
-    <button id="mayarOrderButton" type="button">إرسال الطلب عبر واتساب</button>`;
+    <button id="mayarOrderButton" type="button">إرسال الطلب عبر واتساب</button>
+    <div id="mayarShippingProgress" hidden></div>`;
 
   document.body.append(bar);
   $("#mayarOrderButton").addEventListener("click", sendWhatsAppOrder);
@@ -990,6 +1012,17 @@ async function start() {
   db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
   try {
+    const shippingSetting = await db.from("store_settings")
+      .select("value")
+      .eq("key", "free_shipping_threshold")
+      .maybeSingle();
+    if (shippingSetting.error) throw shippingSetting.error;
+    const configuredAmount = shippingSetting.data?.value;
+    const threshold = configuredAmount && typeof configuredAmount === "object"
+      ? configuredAmount.amount
+      : configuredAmount;
+    freeShippingThreshold = Number(threshold) > 0 ? Number(threshold) : null;
+    updateOrderBar();
     const [c,p,i,z,pr] = await Promise.all([
       db.from("whatsapp_products").select("*"),
       db.from("perfumes").select("*"),
