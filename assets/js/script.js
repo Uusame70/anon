@@ -491,8 +491,12 @@ function makeCard(p, index) {
   const actions = document.createElement("div");
   actions.className = "mayar-actions";
 
+  const primaryAction = p.type === "perfume"
+    ? `<button class="mayar-add" data-do="details" data-id="${esc(p.id)}">اختر التركيز والحجم</button>`
+    : `<button class="mayar-add" data-do="add" data-id="${esc(p.id)}">أضف إلى السلة</button>`;
+
   actions.innerHTML = `
-    <button class="mayar-add" data-do="add" data-id="${esc(p.id)}">أضف إلى السلة</button>
+    ${primaryAction}
     <button class="mayar-fav" data-do="fav" data-id="${esc(p.id)}">♡ المفضلة</button>
     <button class="mayar-view" data-do="details" data-id="${esc(p.id)}">التفاصيل</button>`;
 
