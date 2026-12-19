@@ -198,11 +198,11 @@ function styles() {
     #mayarOrderButton:disabled{opacity:.55;cursor:not-allowed}
     body{padding-bottom:100px!important}
     @media(max-width:768px){
-      .mobile-bottom-navigation{display:flex!important;position:fixed!important;z-index:10001!important;bottom:0!important;left:50%!important;transform:translateX(-50%)!important;width:100%!important;max-width:620px!important;justify-content:space-around!important;align-items:center!important;background:#fffaf3!important;border-top:1px solid #d9bd83!important;box-shadow:0 -4px 18px rgba(74,23,41,.12)!important;padding:5px 8px calc(5px + env(safe-area-inset-bottom))!important}
-      .mobile-bottom-navigation .action-btn{display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;color:#4a1729!important;font-size:25px!important;padding:9px 13px!important}
+      .mobile-bottom-navigation{display:flex!important;position:fixed!important;z-index:10001!important;bottom:8px!important;left:50%!important;transform:translateX(-50%)!important;width:auto!important;min-width:142px!important;max-width:190px!important;justify-content:center!important;align-items:center!important;gap:22px!important;background:#fffaf3!important;border:1px solid #d9bd83!important;border-radius:18px!important;box-shadow:0 4px 18px rgba(74,23,41,.16)!important;padding:2px 14px calc(2px + env(safe-area-inset-bottom))!important}
+      .mobile-bottom-navigation .action-btn{display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;color:#4a1729!important;font-size:23px!important;padding:6px 9px!important}
       .mobile-bottom-navigation .count{background:#9b7430!important;color:#fff!important}
       #mayarOrderBar{bottom:66px!important}
-      body{padding-bottom:150px!important}
+      body{padding-bottom:118px!important}
     }
     @media(max-width:420px){#mayarOrderBar{bottom:66px!important;width:calc(100% - 16px);padding:9px 11px;gap:8px}#mayarOrderBar .total{font-size:13px}#mayarOrderBar .total b{font-size:16px}#mayarOrderButton{padding:10px 10px;font-size:13px}}
     @media(max-width:1000px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
