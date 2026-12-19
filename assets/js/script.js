@@ -174,7 +174,7 @@ function styles() {
     .mayar-detail{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center;direction:rtl}
     .mayar-detail img{width:100%;height:300px;object-fit:contain;background:#faf8f6}
     .mayar-detail h2{font-size:24px;line-height:1.5}
-    .mayar-price{font-size:22px;font-weight:bold;color:#8a622d;margin:14px 0}
+    .mayar-price{font-size:22px;font-weight:bold;color:#8a622d;margin:14px 0}\n    .mayar-option-label{display:block;font-weight:800;color:#4a1729;margin:12px 0 6px}\n    .mayar-option{display:block;width:100%;padding:12px;border:1px solid #dfd2d7;border-radius:9px;background:#fff;color:#282126;font:inherit;direction:rtl}\n    .mayar-add:disabled{opacity:.45;cursor:not-allowed}
     .mayar-row{display:grid;grid-template-columns:65px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #eee;direction:rtl}
     .mayar-row img{width:65px;height:65px;object-fit:contain}
     .mayar-row button{border:0;border-radius:7px;padding:7px 10px;cursor:pointer;background:#f3eeee;color:#4a1729}
@@ -719,7 +719,7 @@ function bind() {
           row.qty += action === "plus" ? 1 : -1;
 
           if (row.qty <= 0)
-            cart = cart.filter(x => x.id !== id);
+            cart = cart.filter(x => (x.key || x.id) !== key);
 
           save();
           updateCounts();
