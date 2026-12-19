@@ -202,7 +202,11 @@ function styles() {
       .mobile-bottom-navigation .action-btn{display:flex!important;align-items:center!important;justify-content:center!important;position:relative!important;color:#4a1729!important;font-size:23px!important;padding:6px 9px!important}
       .mobile-bottom-navigation .count{background:#9b7430!important;color:#fff!important}
       #mayarOrderBar{bottom:66px!important}
-      body{padding-bottom:118px!important}
+      body{padding-bottom:170px!important}
+      .product-grid{padding-bottom:105px!important}
+      #mayarFeatured{padding-bottom:90px!important}
+      .mobile-bottom-navigation{pointer-events:auto!important}
+      .mobile-bottom-navigation .action-btn{min-width:42px!important;min-height:42px!important}
     }
     @media(max-width:420px){#mayarOrderBar{bottom:66px!important;width:calc(100% - 16px);padding:9px 11px;gap:8px}#mayarOrderBar .total{font-size:13px}#mayarOrderBar .total b{font-size:16px}#mayarOrderButton{padding:10px 10px;font-size:13px}}
     @media(max-width:1000px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
