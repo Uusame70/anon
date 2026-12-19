@@ -184,6 +184,7 @@ table{min-width:650px}
 <div class="field span2"><label id="nameLabel">اسم المنتج</label><input id="name" required placeholder="اسم المنتج"></div>
 <div class="field"><label>السعر (₺)</label><input id="price" type="number" min="0" step="0.01" placeholder="0"></div>
 <div class="field" id="originalWrap"><label>السعر السابق (₺)</label><input id="originalPrice" type="number" min="0" step="0.01" placeholder="اختياري"></div>
+<div class="field span2 hidden" id="genderWrap"><label>مجموعة العطر</label><select id="genderId" required><option value="">اختر المجموعة</option></select><div class="hint">اختر: عطور رجالية أو عطور نسائية أو عطور للجنسين.</div></div>
 <div class="field span2" id="categoryWrap"><label>اختر المجموعة / الفئة</label><select id="category"><option value="">اختر مجموعة موجودة</option></select><div class="hint">يمكنك الاختيار من المجموعات المستخدمة في المنتجات الحالية.</div></div>
 <div class="field span2">
 <label>صورة المنتج</label>
@@ -241,6 +242,7 @@ let session=null;
 let kind='cosmetics';
 let cosmetics=[];
 let perfumes=[];
+let perfumeGroups=[];
 let editing=null;
 let featuredSetting=null;
 let selectedImageFile=null;
@@ -299,9 +301,10 @@ async function loadAll(){
 $('loadError').textContent='';
 $('productRows').innerHTML='<tr><td colspan="5" class="empty">جارٍ تحميل المنتجات…</td></tr>';
 
-const [a,b]=await Promise.all([
+const [a,b,g]=await Promise.all([
 client.from('whatsapp_products').select('*').order('id',{ascending:false}),
-client.from('perfumes').select('*').order('id',{ascending:false})
+client.from('perfumes').select('*').order('id',{ascending:false}),
+client.from('categories').select('id,label,type,active,sort_order').eq('type','gender').eq('active',true).order('sort_order')
 ]);
 
 if(a.error||b.error){
@@ -312,6 +315,7 @@ return;
 
 cosmetics=a.data||[];
 perfumes=b.data||[];
+perfumeGroups=g.error?[]:(g.data||[]);
 
 $('cosmeticCount').textContent=cosmetics.length;
 $('perfumeCount').textContent=perfumes.length;
@@ -480,6 +484,8 @@ kind=k;
 document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.kind===k));
 $('addBtn').textContent=k==='cosmetics'?'＋ إضافة منتج تجميل':'＋ إضافة عطر';
 $('categoryWrap').classList.toggle('hidden',k==='perfumes');
+$('genderWrap').classList.toggle('hidden',k!=='perfumes');
+$('genderId').required=k==='perfumes';
 $('originalWrap').classList.toggle('hidden',k==='perfumes');
 $('price').closest('.field').classList.remove('hidden');
 $('price').closest('.field').querySelector('label').textContent=k==='perfumes'?'سعر العطر (₺)':'السعر (₺)';
@@ -511,6 +517,14 @@ select.appendChild(option);
 select.value=selected||'';
 }
 
+function populateGenderOptions(selected=''){
+const select=$('genderId');
+select.innerHTML='<option value="">اختر مجموعة العطر</option>';
+perfumeGroups.filter(group=>group.active!==false).forEach(group=>{
+const option=document.createElement('option');option.value=String(group.id);option.textContent=group.label;select.appendChild(option);
+});
+select.value=selected==null?'':String(selected);
+}
 function openEditor(p=null){
 editing=p;
 selectedImageFile=null;
@@ -522,6 +536,7 @@ $('formError').textContent='';
 $('modalTitle').textContent=p?'تعديل المنتج':'إضافة منتج جديد';
 
 $('name').value=p?.name||'';
+populateGenderOptions(p?.gender_id);
 $('price').value=p?.price??'';
 $('originalPrice').value=p?.original_price??'';
 populateCategoryOptions(p?.category||'');
@@ -635,8 +650,10 @@ img:image||null,
 active:$('active').checked
 };
 }else{
+if(!$('genderId').value)throw new Error('يرجى اختيار مجموعة العطر.');
 payload={
 name,
+gender_id:Number($('genderId').value),
 image_url:image||null,
 price:$('price').value===''?null:Number($('price').value),
 active:$('active').checked
