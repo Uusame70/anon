@@ -15,6 +15,9 @@ let cart = load(CART_KEY);
 let favorites = load(FAV_KEY);
 let activeCategory = "all";
 let activeSearch = "";
+let perfumeIntensities = [];
+let perfumeSizes = [];
+let perfumePrices = [];
 let db = null;
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -305,14 +308,35 @@ function updateCounts() {
   updateOrderBar();
 }
 
-function add(id) {
-  if (!getItem(id)) return;
-
-  const found = cart.find(x => x.id === id);
-
+function add(id, options = {}) {
+  const p = getItem(id);
+  if (!p) return;
+  const intensityId = options.intensityId || p.defaultIntensityId || "";
+  const sizeId = options.sizeId || p.defaultSizeId || "";
+  const priceRow = p.type === "perfume"
+    ? perfumePrices.find(x => String(x.perfume_id) === String(p.sourceId) &&
+        String(x.intensity_id) === String(intensityId) &&
+        String(x.size_id) === String(sizeId))
+    : null;
+  const unitPrice = p.type === "perfume"
+    ? (priceRow ? Number(priceRow.price) : null)
+    : (Number(p.price) || 0);
+  if (p.type === "perfume" && unitPrice == null) {
+    toast("هذا الخيار غير متوفر حالياً");
+    return;
+  }
+  const intensity = perfumeIntensities.find(x => String(x.id) === String(intensityId));
+  const size = perfumeSizes.find(x => String(x.id) === String(sizeId));
+  const key = [id, intensityId, sizeId].join("|");
+  const found = cart.find(x => x.key === key);
   if (found) found.qty++;
-  else cart.push({id,qty:1});
-
+  else cart.push({
+    id, key, qty:1, unitPrice,
+    intensityId: intensityId || null,
+    intensityName: intensity?.name || "",
+    sizeId: sizeId || null,
+    sizeName: size?.label || size?.name || ""
+  });
   save();
   updateCounts();
   toast("تمت إضافة المنتج إلى السلة");
@@ -334,29 +358,65 @@ function fav(id) {
 function details(id) {
   const p = getItem(id);
   if (!p) return;
-
+  const isPerfume = p.type === "perfume";
+  const intensityOptions = isPerfume ? perfumeIntensities.filter(x => x.active !== false) : [];
+  const sizeOptions = isPerfume ? perfumeSizes.filter(x => x.active !== false) : [];
+  const defaultIntensity = String(p.defaultIntensityId || intensityOptions[0]?.id || "");
+  const defaultSize = String(p.defaultSizeId || sizeOptions[0]?.id || "");
+  const initialPrice = isPerfume
+    ? perfumePrices.find(x => String(x.perfume_id) === String(p.sourceId) &&
+        String(x.intensity_id) === defaultIntensity && String(x.size_id) === defaultSize)?.price
+    : p.price;
   layer(`<div class="mayar-detail">
     <img src="${esc(imgUrl(p.image))}" alt="${esc(p.name)}" onerror="this.style.visibility='hidden'">
     <div><p>${esc(categoryLabels(p.category).join("، "))}</p><h2>${esc(p.name)}</h2>
     ${p.description ? `<p>${esc(p.description)}</p>` : ""}
-    <div class="mayar-price">${money(p.price)}</div>
+    ${isPerfume ? `
+      <label class="mayar-option-label" for="mayarIntensity">تركيز العطر</label>
+      <select id="mayarIntensity" class="mayar-option">
+        ${intensityOptions.map(x=>`<option value="${esc(x.id)}" ${String(x.id)===defaultIntensity?"selected":""}>${esc(x.name)}</option>`).join("")}
+      </select>
+      <label class="mayar-option-label" for="mayarSize">حجم العبوة</label>
+      <select id="mayarSize" class="mayar-option">
+        ${sizeOptions.map(x=>`<option value="${esc(x.id)}" ${String(x.id)===defaultSize?"selected":""}>${esc(x.label||x.name)}</option>`).join("")}
+      </select>
+    ` : ""}
+    <div class="mayar-price" id="mayarDetailPrice">${money(initialPrice)}</div>
     <div class="mayar-actions">
       <button class="mayar-add" data-do="add" data-id="${esc(id)}">أضف إلى السلة</button>
       <button class="mayar-fav" data-do="fav" data-id="${esc(id)}">♡ المفضلة</button>
     </div></div></div>`);
+  if (isPerfume) {
+    const updatePrice = () => {
+      const intensityId = $("#mayarIntensity")?.value;
+      const sizeId = $("#mayarSize")?.value;
+      const row = perfumePrices.find(x => String(x.perfume_id) === String(p.sourceId) &&
+        String(x.intensity_id) === String(intensityId) &&
+        String(x.size_id) === String(sizeId));
+      const priceEl = $("#mayarDetailPrice");
+      if (priceEl) priceEl.textContent = money(row?.price);
+      const addButton = $("#mayarContent .mayar-add");
+      if (addButton) addButton.disabled = !row;
+    };
+    $("#mayarIntensity")?.addEventListener("change", updatePrice);
+    $("#mayarSize")?.addEventListener("change", updatePrice);
+    updatePrice();
+  }
 }
 
 function showCart() {
   const rows = cart.map(x => ({...x,p:getItem(x.id)})).filter(x => x.p);
-  const total = rows.reduce((s,x) => s + (Number(x.p.price)||0)*x.qty,0);
-
+  const total = rows.reduce((sum,x) => sum + (Number(x.unitPrice ?? x.p.price)||0)*x.qty,0);
   layer(`<h2>سلة التسوق</h2>
     ${rows.length ? rows.map(x => `<div class="mayar-row">
       <img src="${esc(imgUrl(x.p.image))}" onerror="this.style.visibility='hidden'" alt="">
-      <div><b>${esc(x.p.name)}</b><div>${money(x.p.price)}</div>
-      <button data-do="minus" data-id="${esc(x.id)}">−</button> ${x.qty}
-      <button data-do="plus" data-id="${esc(x.id)}">+</button></div>
-      <button data-do="remove" data-id="${esc(x.id)}">حذف</button>
+      <div><b>${esc(x.p.name)}</b>
+      ${x.intensityName ? `<div>التركيز: ${esc(x.intensityName)}</div>` : ""}
+      ${x.sizeName ? `<div>الحجم: ${esc(x.sizeName)}</div>` : ""}
+      <div>${money(x.unitPrice ?? x.p.price)}</div>
+      <button data-do="minus" data-key="${esc(x.key||x.id)}">−</button> ${x.qty}
+      <button data-do="plus" data-key="${esc(x.key||x.id)}">+</button></div>
+      <button data-do="remove" data-key="${esc(x.key||x.id)}">حذف</button>
     </div>`).join("") : `<div class="mayar-empty">سلتك فارغة حالياً</div>`}
     <div class="mayar-total">المجموع: ${money(total)}</div>
     <p style="font-size:12px;color:#817780">يتم حفظ السلة على هذا الجهاز.</p>`);
@@ -517,7 +577,7 @@ async function renderFeaturedProduct() {
 function cartTotal() {
   return cart.reduce((sum,row) => {
     const p = getItem(row.id);
-    return sum + (p ? (Number(p.price)||0)*row.qty : 0);
+    return sum + (p ? (Number(row.unitPrice ?? p.price)||0)*row.qty : 0);
   },0);
 }
 
@@ -570,8 +630,10 @@ async function sendWhatsAppOrder() {
       product_id:x.id,
       name:x.p.name,
       quantity:x.qty,
-      unit_price:Number(x.p.price)||0,
-      line_total:(Number(x.p.price)||0)*x.qty
+      unit_price:Number(x.unitPrice ?? x.p.price)||0,
+      intensity:x.intensityName||null,
+      size:x.sizeName||null,
+      line_total:(Number(x.unitPrice ?? x.p.price)||0)*x.qty
     }));
 
     const {data,error} = await db.rpc("create_store_order",{
@@ -592,8 +654,10 @@ async function sendWhatsAppOrder() {
       "",
       ...rows.flatMap(x => [
         "• " + x.p.name,
-        "  " + money(x.p.price) + " × " + x.qty + " = " +
-          money((Number(x.p.price)||0)*x.qty),
+        ...(x.intensityName ? ["  التركيز: " + x.intensityName] : []),
+        ...(x.sizeName ? ["  الحجم: " + x.sizeName] : []),
+        "  " + money(x.unitPrice ?? x.p.price) + " × " + x.qty + " = " +
+          money((Number(x.unitPrice ?? x.p.price)||0)*x.qty),
         ""
       ]),
       "الإجمالي: " + money(total)
@@ -633,7 +697,10 @@ function bind() {
       const id = button.dataset.id;
       const action = button.dataset.do;
 
-      if (action === "add") add(id);
+      if (action === "add") add(id, {
+        intensityId: $("#mayarIntensity")?.value,
+        sizeId: $("#mayarSize")?.value
+      });
 
       if (action === "fav") {
         fav(id);
@@ -645,7 +712,8 @@ function bind() {
       if (action === "details") details(id);
 
       if (action === "plus" || action === "minus") {
-        const row = cart.find(x => x.id === id);
+        const key = button.dataset.key || id;
+        const row = cart.find(x => (x.key || x.id) === key);
 
         if (row) {
           row.qty += action === "plus" ? 1 : -1;
@@ -660,7 +728,8 @@ function bind() {
       }
 
       if (action === "remove") {
-        cart = cart.filter(x => x.id !== id);
+        const key = button.dataset.key || id;
+        cart = cart.filter(x => (x.key || x.id) !== key);
         save();
         updateCounts();
         showCart();
@@ -720,15 +789,15 @@ async function start() {
   db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
   try {
-    const [c,p,i,b,pr] = await Promise.all([
+    const [c,p,i,z,pr] = await Promise.all([
       db.from("whatsapp_products").select("*"),
       db.from("perfumes").select("*"),
-      db.from("perfume_intensities").select("*").eq("active",true).order("sort_order"),
-      db.from("perfume_bottles").select("*").eq("active",true).eq("size_id",2).order("sort_order"),
-      db.from("perfume_prices").select("*").eq("size_id",2)
+      db.from("perfume_intensities").select("id,name,active,sort_order").eq("active",true).order("sort_order"),
+      db.from("perfume_sizes").select("id,label,name,active,sort_order").eq("active",true).order("sort_order"),
+      db.from("perfume_prices").select("id,perfume_id,intensity_id,size_id,price")
     ]);
 
-    for (const result of [c,p,i,b,pr]) {
+    for (const result of [c,p,i,z,pr]) {
       if (result.error) throw result.error;
     }
 
@@ -736,6 +805,7 @@ async function start() {
       .filter(x=>x.active!==false)
       .map(x=>({
         id:"c-"+x.id,
+        type:"cosmetic",
         name:x.name_ar||x.name||"منتج",
         image:x.img,
         category:x.category||"مستحضرات التجميل",
@@ -743,28 +813,30 @@ async function start() {
         description:x.description_ar||x.description||""
       }));
 
-    const intensities=i.data||[];
-    const bottles=b.data||[];
-    const prices=pr.data||[];
-    const defaultIntensity=intensities[0];
-    const defaultBottle=bottles[bottles.length-1];
+    perfumeIntensities = i.data || [];
+    perfumeSizes = z.data || [];
+    perfumePrices = pr.data || [];
+    const defaultIntensity = perfumeIntensities[0];
+    const defaultSize = perfumeSizes[0];
 
     const perfumes=(p.data||[])
       .filter(x=>x.active!==false)
       .map(x=>{
-        const row=defaultIntensity&&prices.find(y=>
+        const row=perfumePrices.find(y=>
           String(y.perfume_id)===String(x.id)&&
-          String(y.intensity_id)===String(defaultIntensity.id)
+          String(y.intensity_id)===String(defaultIntensity?.id)&&
+          String(y.size_id)===String(defaultSize?.id)
         );
-
         return {
           id:"p-"+x.id,
+          sourceId:x.id,
+          type:"perfume",
+          defaultIntensityId:defaultIntensity?.id,
+          defaultSizeId:defaultSize?.id,
           name:x.name_ar||x.name||"عطر",
           image:x.image_url||x.img,
           category:"العطور",
-          price:row
-            ? Number(row.price||0)+Number(defaultBottle?.price_diff||0)
-            : null,
+          price:row ? Number(row.price) : null,
           description:x.description_ar||x.description||""
         };
       });
