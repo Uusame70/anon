@@ -386,7 +386,7 @@ const cat=document.createElement('td');
 cat.textContent=kind==='cosmetics'?(p.category||'—'):'عطر';
 
 const price=document.createElement('td');
-price.textContent=kind==='cosmetics'?money(p.price):'يُدار من جدول الأسعار';
+price.textContent=money(p.price);
 
 const status=document.createElement('td');
 const pill=document.createElement('span');
@@ -430,7 +430,8 @@ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.datas
 $('addBtn').textContent=k==='cosmetics'?'＋ إضافة منتج تجميل':'＋ إضافة عطر';
 $('categoryWrap').classList.toggle('hidden',k==='perfumes');
 $('originalWrap').classList.toggle('hidden',k==='perfumes');
-$('price').closest('.field').classList.toggle('hidden',k==='perfumes');
+$('price').closest('.field').classList.remove('hidden');
+$('price').closest('.field').querySelector('label').textContent=k==='perfumes'?'سعر العطر (₺)':'السعر (₺)';
 $('nameLabel').textContent=k==='perfumes'?'اسم العطر':'اسم المنتج';
 render();
 }
@@ -583,7 +584,12 @@ img:image||null,
 active:$('active').checked
 };
 }else{
-payload={name,image_url:image||null,active:$('active').checked};
+payload={
+name,
+image_url:image||null,
+price:$('price').value===''?null:Number($('price').value),
+active:$('active').checked
+};
 }
 
 const table=kind==='cosmetics'?'whatsapp_products':'perfumes';
