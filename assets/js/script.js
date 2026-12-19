@@ -179,9 +179,14 @@ function styles() {
     .mayar-detail img{width:100%;height:300px;object-fit:contain;background:#faf8f6}
     .mayar-detail h2{font-size:24px;line-height:1.5}
     .mayar-price{font-size:22px;font-weight:bold;color:#8a622d;margin:14px 0}\n    .mayar-option-label{display:block;font-weight:800;color:#4a1729;margin:12px 0 6px}\n    .mayar-option{display:block;width:100%;padding:12px;border:1px solid #dfd2d7;border-radius:9px;background:#fff;color:#282126;font:inherit;direction:rtl}\n    .mayar-add:disabled{opacity:.45;cursor:not-allowed}
-    .mayar-row{display:grid;grid-template-columns:65px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #eee;direction:rtl}
+    .mayar-row{display:grid;grid-template-columns:65px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #eee;direction:rtl}
     .mayar-row img{width:65px;height:65px;object-fit:contain}
-    .mayar-row button{border:0;border-radius:7px;padding:7px 10px;cursor:pointer;background:#f3eeee;color:#4a1729}
+    .mayar-row-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px}
+    .mayar-row-price{font-weight:700;color:#4a1729;white-space:nowrap}
+    .mayar-qty-controls{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:9px;direction:ltr;white-space:nowrap}
+    .mayar-row .mayar-qty-controls button{width:34px;height:34px;padding:0;border:1px solid #d9bd83;border-radius:9px;background:#fffaf3;color:#4a1729;font-size:20px;line-height:1}
+    .mayar-qty-value{min-width:20px;text-align:center;font-weight:800}
+    .mayar-row>button[data-do="remove"]{border:0;border-radius:7px;padding:8px 10px;cursor:pointer;background:#f3eeee;color:#4a1729}
     .mayar-total{text-align:left;font-weight:bold;font-size:20px;margin-top:18px}
     .mayar-empty{text-align:center;padding:25px;color:#817780}
     #mayarOrderBar{position:fixed;z-index:9998;bottom:12px;right:50%;transform:translateX(50%);width:min(calc(100% - 24px),620px);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));direction:rtl;background:linear-gradient(135deg,#fffdf9 0%,#f8f0e9 100%);color:#4a1729;border:1px solid #d9bd83;border-radius:16px;box-shadow:0 8px 28px rgba(74,23,41,.16)}
@@ -441,9 +446,14 @@ function showCart() {
       <div><b>${esc(x.p.name)}</b>
       ${x.intensityName ? `<div>التركيز: ${esc(x.intensityName)}</div>` : ""}
       ${x.sizeName ? `<div>الحجم: ${esc(x.sizeName)}</div>` : ""}
-      <div>${money(x.unitPrice ?? x.p.price)}</div>
-      <button data-do="minus" data-key="${esc(x.key||x.id)}">−</button> ${x.qty}
-      <button data-do="plus" data-key="${esc(x.key||x.id)}">+</button></div>
+      <div class="mayar-row-meta">
+        <div class="mayar-row-price">${money(x.unitPrice ?? x.p.price)}</div>
+        <div class="mayar-qty-controls" aria-label="تغيير الكمية">
+          <button type="button" data-do="minus" data-key="${esc(x.key||x.id)}" aria-label="تقليل الكمية">−</button>
+          <span class="mayar-qty-value">${x.qty}</span>
+          <button type="button" data-do="plus" data-key="${esc(x.key||x.id)}" aria-label="زيادة الكمية">+</button>
+        </div>
+      </div></div>
       <button data-do="remove" data-key="${esc(x.key||x.id)}">حذف</button>
     </div>`).join("") : `<div class="mayar-empty">سلتك فارغة حالياً</div>`}
     <div class="mayar-total">المجموع: ${money(total)}</div>
