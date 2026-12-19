@@ -156,7 +156,9 @@ function styles() {
     .product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;direction:rtl}
     .product-grid>*{min-width:0}
     .product-grid .showcase{min-width:0;direction:rtl;text-align:right}
-    .product-grid .showcase-banner{overflow:hidden;cursor:pointer}
+    .product-grid .showcase-banner{overflow:hidden;cursor:pointer;position:relative}
+    .product-grid .showcase-banner .product-img.hover{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .25s ease;background:#fff}
+    .product-grid .showcase-banner:hover .product-img.hover{opacity:1}
     .product-grid .showcase-banner .product-img.default{display:block!important;opacity:1!important;visibility:visible;width:100%;height:230px;object-fit:contain;background:#fff}
     .product-grid .showcase-banner .product-img.hover{display:none!important;opacity:0!important;visibility:hidden!important}
     .product-grid .showcase-content{padding:12px;direction:rtl;text-align:right}
@@ -450,6 +452,7 @@ function makeCard(p, index) {
   image.decoding = "async";
 
   const src = imgUrl(p.image);
+  const secondSrc = imgUrl(p.secondImage);
 
   if (src) image.src = src;
   else image.style.visibility = "hidden";
@@ -459,7 +462,18 @@ function makeCard(p, index) {
     image.style.visibility = "hidden";
   };
 
-  banner.append(image);
+  if (secondSrc && secondSrc !== src) {
+    const alternate = document.createElement("img");
+    alternate.className = "product-img hover";
+    alternate.alt = p.name;
+    alternate.loading = "lazy";
+    alternate.decoding = "async";
+    alternate.src = secondSrc;
+    alternate.onerror = () => alternate.remove();
+    banner.append(image, alternate);
+  } else {
+    banner.append(image);
+  }
   banner.onclick = () => details(p.id);
 
   const content = document.createElement("div");
@@ -829,6 +843,7 @@ async function start() {
         type:"cosmetic",
         name:x.name_ar||x.name||"منتج",
         image:x.img,
+        secondImage:x.image2_url||x.img2||x.second_image_url||x.image_url_2||x.image_2||x.secondary_image||"",
         category:x.category||"مستحضرات التجميل",
         price:x.price==null?null:Number(x.price),
         description:x.description_ar||x.description||""
@@ -853,6 +868,7 @@ async function start() {
           defaultSizeId:row?.size_id || perfumeSizes[0]?.id,
           name:x.name_ar||x.name||"عطر",
           image:x.image_url||x.img,
+          secondImage:x.image2_url||x.img2||x.second_image_url||x.image_url_2||x.image_2||x.secondary_image||"",
           category:"العطور",
           price:row ? Number(row.price) : null,
           description:x.description_ar||x.description||""
