@@ -905,20 +905,33 @@ async function sendWhatsAppOrder() {
     if (!Number.isInteger(number) || number < 11111)
       throw new Error("Sipariş numarası alınamadı.");
 
+    const shippingStatus = freeShippingThreshold && total >= freeShippingThreshold
+      ? "مجاني 🎉"
+      : "يُحدد عند تأكيد عنوان التوصيل";
+
     const message = [
+      "✨ MAYAR KOZMETIK",
+      "ملخص طلب جديد",
+      "━━━━━━━━━━━━━━━━━━",
       "رقم الطلب: " + number,
       "",
-      "طلب جديد:",
+      "تفاصيل المنتجات:",
       "",
-      ...rows.flatMap(x => [
-        "• " + x.p.name,
-        ...(x.intensityName ? ["  التركيز: " + x.intensityName] : []),
-        ...(x.sizeName ? ["  الحجم: " + x.sizeName] : []),
-        "  " + money(x.unitPrice ?? x.p.price) + " × " + x.qty + " = " +
-          money((Number(x.unitPrice ?? x.p.price)||0)*x.qty),
+      ...rows.flatMap((x,index) => [
+        (index + 1) + ") " + x.p.name,
+        ...(x.intensityName ? ["   • التركيز: " + x.intensityName] : []),
+        ...(x.sizeName ? ["   • حجم العبوة: " + x.sizeName] : []),
+        "   • السعر: " + money(x.unitPrice ?? x.p.price),
+        "   • الكمية: " + x.qty,
+        "   • المجموع: " + money((Number(x.unitPrice ?? x.p.price)||0)*x.qty),
         ""
       ]),
-      "الإجمالي: " + money(total)
+      "━━━━━━━━━━━━━━━━━━",
+      "إجمالي المنتجات: " + money(total),
+      "الشحن: " + shippingStatus,
+      "",
+      "يرجى تأكيد الطلب وتفاصيل التوصيل.",
+      "شكراً لثقتكم بـ MAYAR KOZMETIK 💛"
     ].join("\n");
 
     const url = "https://wa.me/" + WHATSAPP_NUMBER +
