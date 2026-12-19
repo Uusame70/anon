@@ -94,6 +94,48 @@ function getItem(id) {
   return items.find(x => x.id === id);
 }
 
+const RECENT_PRODUCTS_KEY = "mayar_recent_products_v1";
+
+function readRecentProductIds() {
+  try {
+    const value = JSON.parse(localStorage.getItem(RECENT_PRODUCTS_KEY) || "[]");
+    return Array.isArray(value) ? value.map(String).slice(0,8) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function rememberRecentProduct(id) {
+  const key = String(id);
+  const ids = [key, ...readRecentProductIds().filter(x => x !== key)].slice(0,8);
+  try { localStorage.setItem(RECENT_PRODUCTS_KEY, JSON.stringify(ids)); } catch (_) {}
+  renderRecentProducts();
+}
+
+function renderRecentProducts() {
+  const grid = $(".product-grid");
+  if (!grid || !items.length) return;
+  let section = $("#mayarRecentProducts");
+  if (!section) {
+    section = document.createElement("section");
+    section.id = "mayarRecentProducts";
+    section.className = "mayar-recent-section";
+    const anchor = $("#mayarCategories") || grid;
+    anchor.parentElement.insertBefore(section, anchor);
+  }
+  const recent = readRecentProductIds().map(getItem).filter(Boolean);
+  section.hidden = recent.length === 0;
+  if (!recent.length) {
+    section.innerHTML = "";
+    return;
+  }
+  section.innerHTML = '<h2>آخر المنتجات التي شاهدتها</h2><div class="mayar-recent-list">' +
+    recent.map(p => '<button type="button" class="mayar-recent-card" data-do="details" data-id="' + esc(p.id) + '">' +
+      '<img src="' + esc(imgUrl(p.image)) + '" alt="' + esc(p.name) + '" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
+      '<b>' + esc(p.name) + '</b><span>' + money(p.price) + '</span></button>').join("") +
+    '</div>';
+}
+
 function categoryLabels(value) {
   const dict = {
     "perfume":"العطور","perfumes":"العطور","parfüm":"العطور","parfum":"العطور",
@@ -150,6 +192,15 @@ function styles() {
     .product-main>.title{direction:rtl;text-align:right;margin-bottom:18px}
     .mayar-filter-empty{margin:18px 0;padding:22px;text-align:center;color:#806b72;background:#fbf7f8;border:1px dashed #d9c7cc;border-radius:12px;direction:rtl}
     .mayar-filter-empty[hidden]{display:none!important}
+    .mayar-recent-section{margin:18px 0 22px;direction:rtl}
+    .mayar-recent-section[hidden]{display:none!important}
+    .mayar-recent-section h2{color:#4a1729;font-size:19px;margin:0 0 11px}
+    .mayar-recent-list{display:flex;gap:10px;overflow-x:auto;padding:3px 2px 10px;scrollbar-width:thin}
+    .mayar-recent-card{flex:0 0 145px;min-width:145px;background:#fff;border:1px solid #eee4df;border-radius:12px;padding:9px;cursor:pointer;transition:transform .18s,border-color .18s}
+    .mayar-recent-card:hover{transform:translateY(-2px);border-color:#c49a53}
+    .mayar-recent-card img{width:100%;height:105px;object-fit:contain;background:#faf7f4;border-radius:8px}
+    .mayar-recent-card b{display:block;color:#4a1729;font-size:12px;line-height:1.5;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .mayar-recent-card span{display:block;color:#8a6a42;font-size:12px;margin-top:3px}
     .mayar-category-section{margin:18px 0 22px;direction:rtl}
     .mayar-category-section h2{color:#4a1729;font-size:20px;margin:0 0 12px}
     .mayar-categories{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:10px;padding:5px 2px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -507,6 +558,7 @@ async function copyProductLink(id) {
 function details(id) {
   const p = getItem(id);
   if (!p) return;
+  rememberRecentProduct(p.id);
   const isPerfume = p.type === "perfume";
   const intensityOptions = isPerfume ? perfumeIntensities.filter(x => x.active !== false) : [];
   const sizeOptions = isPerfume ? perfumeSizes.filter(x => x.active !== false) : [];
@@ -1094,6 +1146,7 @@ async function start() {
     renderFilterToolbar(grid);
 
     items.forEach((p,index)=>grid.append(makeCard(p,index)));
+    renderRecentProducts();
 
     applyFilters();
     updateCounts();
