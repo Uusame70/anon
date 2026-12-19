@@ -3208,3 +3208,23 @@ footer {
   }
 
 }
+
+/* MAYAR KOZMETIK — Arabic RTL premium storefront */
+html,body{direction:rtl;text-align:right;font-family:"Cairo",sans-serif}
+body{color:#282126;background:#fff}
+a,button,input{font-family:inherit}
+.header-main .container{direction:rtl}
+.header-logo.mayar-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:150px;color:#4a1729;line-height:1}
+.mayar-brand-name{font-family:Georgia,serif;font-size:30px;font-weight:700;letter-spacing:3px;color:#b08a32}
+.mayar-brand-sub{font-family:Georgia,serif;font-size:11px;letter-spacing:4px;color:#4a1729;margin-top:5px}
+.header-search-container .search-field{padding-right:15px;padding-left:50px;text-align:right}
+.search-btn{right:auto;left:2px}
+.mobile-navigation-menu{left:auto;right:-100%;text-align:right}
+.mobile-navigation-menu.active{left:auto;right:0}
+.menu-category .submenu-category-list{margin-left:0;margin-right:10px}
+.product-grid{direction:rtl}
+.showcase,.showcase-content{text-align:right;direction:rtl}
+.showcase-title{line-height:1.7}
+.title{letter-spacing:0;text-align:right}
+.footer-top .container,.footer-bottom .container{direction:rtl;text-align:right}
+@media(max-width:768px){.header-logo.mayar-brand{margin:0 auto 10px}.header-main .container{justify-content:center}}
