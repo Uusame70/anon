@@ -217,6 +217,7 @@ table{min-width:650px}
 <div class="tabs">
 <button class="tab active" data-kind="cosmetics">مستحضرات التجميل</button>
 <button class="tab" data-kind="perfumes">عطر</button>
+<button class="tab" data-kind="bottles">العبوات</button>
 </div>
 <div class="tools"><input id="search" class="search" placeholder="ابحث عن منتج…"></div>
 </div>
@@ -576,6 +577,13 @@ return !!(featuredSetting&&featuredSetting.type===kind&&String(featuredSetting.i
 }
 
 function switchKind(k){
+if(k==='bottles'){
+document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.kind==='bottles'));
+$('bottleModalBack').classList.remove('hidden');
+resetBottleForm();
+loadBottleManager();
+return;
+}
 kind=k;
 document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.kind===k));
 $('addBtn').textContent=k==='cosmetics'?'＋ إضافة منتج تجميل':'＋ إضافة عطر';
@@ -927,7 +935,7 @@ async function saveBottle(){
  if(result.error){$('bottleManagerError').textContent='تعذّر حفظ العبوة: '+result.error.message;return;}
  toast(editingBottleId?'تم تحديث العبوة.':'تمت إضافة العبوة.');resetBottleForm();await loadBottleManager();
 }
-function closeBottleManager(){$('bottleModalBack').classList.add('hidden');resetBottleForm();}
+function closeBottleManager(){$('bottleModalBack').classList.add('hidden');resetBottleForm();document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.kind===kind));}
 $('loginForm').addEventListener('submit',async e=>{
 e.preventDefault();
 $('loginBtn').disabled=true;
