@@ -32,7 +32,7 @@ let mayarVisitorId = "";
 let mayarActiveProduct = null;
 let mayarProductStartedAt = 0;
 function mayarSendAnalytics(payload) {
-  
+  if (localStorage.getItem("mayar_analytics_choice") !== "yes") return;
   mayarVisitorId = mayarVisitorId || sessionStorage.getItem("mayar_analytics_visitor") || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
   sessionStorage.setItem("mayar_analytics_visitor", mayarVisitorId);
   const data = JSON.stringify({ ...payload, visitor_id: mayarVisitorId, page_path: location.pathname, referrer: document.referrer });
@@ -51,18 +51,41 @@ function mayarStartProductView(product) {
   mayarProductStartedAt = Date.now();
 }
 function initMayarAnalytics() {
-  // No blocking consent popup. Analytics uses a random session ID;
-  // the server stores only a salted hash of the visitor IP, never the raw IP.
-  mayarSendAnalytics({ event_type: "visit" });
-  const nav = performance.getEntriesByType("navigation")[0];
-  if (nav) {
-    const sendPerformance = () => mayarSendAnalytics({
-      event_type: "performance",
-      load_ms: Math.round(nav.loadEventEnd || nav.domContentLoadedEventEnd || 0)
-    });
-    if (nav.loadEventEnd > 0) sendPerformance();
-    else window.addEventListener("load", sendPerformance, { once: true });
-  }
+  const choiceKey = "mayar_analytics_choice";
+  const choice = localStorage.getItem(choiceKey);
+  const startTracking = () => {
+    mayarSendAnalytics({ event_type: "visit" });
+    const nav = performance.getEntriesByType("navigation")[0];
+    if (nav) {
+      const sendPerformance = () => mayarSendAnalytics({
+        event_type: "performance",
+        load_ms: Math.round(nav.loadEventEnd || nav.domContentLoadedEventEnd || 0)
+      });
+      if (nav.loadEventEnd > 0) sendPerformance();
+      else window.addEventListener("load", sendPerformance, { once: true });
+    }
+  };
+  if (choice === "yes") { startTracking(); return; }
+  if (choice === "no") return;
+  const showNotice = () => {
+    if (document.getElementById("mayarAnalyticsNotice")) return;
+    const style = document.createElement("style");
+    style.textContent = "#mayarAnalyticsNotice{position:fixed;z-index:99999;bottom:18px;left:16px;right:16px;max-width:520px;margin:auto;background:#fff;border:1px solid #c6a15b;border-radius:14px;box-shadow:0 8px 30px #0002;padding:16px;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#3d2630}#mayarAnalyticsNotice p{margin:0 0 12px;font-size:13px;line-height:1.7}#mayarAnalyticsNotice .actions{display:flex;gap:8px}#mayarAnalyticsNotice button{border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer}#mayarAnalyticsAccept{background:#541d32;color:#fff}#mayarAnalyticsReject{background:#eee;color:#444}";
+    document.head.appendChild(style);
+    const box = document.createElement("div");
+    box.id = "mayarAnalyticsNotice";
+    box.innerHTML = '<p>نستخدم بيانات الزيارة بشكل محدود لتحسين المتجر ومعرفة المنتجات الأكثر مشاهدة. هل توافق على مشاركة بيانات الاستخدام؟</p><div class="actions"><button id="mayarAnalyticsAccept" type="button">موافقة</button><button id="mayarAnalyticsReject" type="button">لا، شكراً</button></div>';
+    document.body.appendChild(box);
+    const close = value => {
+      localStorage.setItem(choiceKey, value);
+      box.remove();
+      if (value === "yes") startTracking();
+    };
+    document.getElementById("mayarAnalyticsAccept").addEventListener("click", () => close("yes"));
+    document.getElementById("mayarAnalyticsReject").addEventListener("click", () => close("no"));
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", showNotice, { once: true });
+  else showNotice();
 }
 
 
