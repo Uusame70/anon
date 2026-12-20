@@ -51,7 +51,7 @@ button{background:var(--wine);color:white;border:0;padding:10px 16px;border-radi
 </section>
 </main>
 <script>
-const URL="https://mbzwxfyjqlfxdzadofbf.supabase.co",KEY="sb_publishable_JmjCfGzzpAraLjHB0AaoHQ_xKfZI6lY",ENDPOINT=URL+"/functions/v1/mayar-analytics",sb=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id);
+const SUPABASE_URL="https://mbzwxfyjqlfxdzadofbf.supabase.co",KEY="sb_publishable_JmjCfGzzpAraLjHB0AaoHQ_xKfZI6lY",ENDPOINT=SUPABASE_URL+"/functions/v1/mayar-analytics",sb=window.supabase.createClient(SUPABASE_URL,KEY),$=id=>document.getElementById(id);
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function load(){
  const {data:{session}}=await sb.auth.getSession();
