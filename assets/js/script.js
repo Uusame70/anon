@@ -25,6 +25,58 @@ let perfumePrices = [];
 let perfumeGroups = [];
 let db = null;
 
+// Optional analytics: only start after the visitor accepts the notice.
+const MAYAR_ANALYTICS_URL = "https://mbzwxfyjqlfxdzadofbf.supabase.co/functions/v1/mayar-analytics";
+let mayarVisitorId = "";
+let mayarActiveProduct = null;
+let mayarProductStartedAt = 0;
+function mayarSendAnalytics(payload) {
+  if (sessionStorage.getItem("mayar_analytics_consent") !== "yes") return;
+  mayarVisitorId = mayarVisitorId || sessionStorage.getItem("mayar_analytics_visitor") || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+  sessionStorage.setItem("mayar_analytics_visitor", mayarVisitorId);
+  const data = JSON.stringify({ ...payload, visitor_id: mayarVisitorId, page_path: location.pathname, referrer: document.referrer });
+  try {
+    fetch(MAYAR_ANALYTICS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: data, keepalive: true }).catch(() => {});
+  } catch (_) {}
+}
+function mayarFinishProductView() {
+  if (!mayarActiveProduct) return;
+  mayarSendAnalytics({ event_type: "product_view", product_id: String(mayarActiveProduct.id), product_name: mayarActiveProduct.name, duration_ms: Math.max(0, Date.now() - mayarProductStartedAt) });
+  mayarActiveProduct = null;
+}
+function mayarStartProductView(product) {
+  mayarFinishProductView();
+  mayarActiveProduct = product;
+  mayarProductStartedAt = Date.now();
+}
+function initMayarAnalytics() {
+  if (sessionStorage.getItem("mayar_analytics_consent") === "yes") {
+    mayarSendAnalytics({ event_type: "visit" });
+    const nav = performance.getEntriesByType("navigation")[0];
+    if (nav) mayarSendAnalytics({ event_type: "performance", load_ms: Math.round(nav.loadEventEnd || nav.domContentLoadedEventEnd || 0) });
+    return;
+  }
+  if (sessionStorage.getItem("mayar_analytics_consent") === "no" || document.getElementById("mayarAnalyticsNotice")) return;
+  const notice = document.createElement("aside");
+  notice.id = "mayarAnalyticsNotice";
+  notice.dir = "rtl";
+  notice.style.cssText = "position:fixed;z-index:10020;bottom:16px;left:16px;right:16px;max-width:680px;margin:auto;background:#fffdf9;border:1px solid #d9bd83;border-radius:14px;padding:14px 16px;box-shadow:0 8px 30px #24101830;color:#4a1729;font:14px/1.6 Arial";
+  notice.innerHTML = '<div style="font-weight:700;margin-bottom:5px">تحسين تجربة MAYAR KOZMETIK</div><div>نستخدم بيانات زيارة مجهولة وتحليلات أداء الموقع بعد موافقتك. لا نخزن عنوان IP الخام.</div><div style="display:flex;gap:8px;margin-top:10px"><button type="button" data-mayar-analytics="yes" style="background:#4a1729;color:white;border:0;border-radius:8px;padding:8px 15px">موافقة</button><button type="button" data-mayar-analytics="no" style="background:#f3edf0;color:#4a1729;border:0;border-radius:8px;padding:8px 15px">رفض</button></div>';
+  notice.addEventListener("click", e => {
+    const choice = e.target.closest("[data-mayar-analytics]")?.dataset.mayarAnalytics;
+    if (!choice) return;
+    sessionStorage.setItem("mayar_analytics_consent", choice);
+    notice.remove();
+    if (choice === "yes") {
+      mayarSendAnalytics({ event_type: "visit" });
+      const nav = performance.getEntriesByType("navigation")[0];
+      if (nav) mayarSendAnalytics({ event_type: "performance", load_ms: Math.round(nav.loadEventEnd || nav.domContentLoadedEventEnd || 0) });
+    }
+  });
+  document.body.append(notice);
+}
+
+
 const $ = (s, r = document) => r.querySelector(s);
 const money = n => n == null || n === ""
   ? "السعر عند الطلب"
@@ -570,6 +622,7 @@ async function copyProductLink(id) {
 function details(id) {
   const p = getItem(id);
   if (!p) return;
+  mayarStartProductView({ id: p.id, name: p.name });
   rememberRecentProduct(p.id);
   const isPerfume = p.type === "perfume";
   const intensityOptions = isPerfume ? perfumeIntensities.filter(x => x.active !== false) : [];
@@ -993,6 +1046,9 @@ function createBackToTop() {
 }
 
 function bind() {
+  initMayarAnalytics();
+  window.addEventListener("pagehide", mayarFinishProductView);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") mayarFinishProductView(); });
   document.addEventListener("click",event => {
     const button = event.target.closest("[data-do]");
 
