@@ -610,8 +610,8 @@ $('categoryWrap').classList.toggle('hidden',k==='perfumes');
 $('genderWrap').classList.toggle('hidden',k!=='perfumes');
 $('genderId').required=k==='perfumes';
 $('originalWrap').classList.toggle('hidden',k==='perfumes');
-$('price').closest('.field').classList.remove('hidden');
-$('price').closest('.field').querySelector('label').textContent=k==='perfumes'?'سعر العطر (₺)':'السعر (₺)';
+$('price').closest('.field').classList.toggle('hidden',k==='perfumes');
+$('price').closest('.field').querySelector('label').textContent='السعر (₺)';
 $('nameLabel').textContent=k==='perfumes'?'اسم العطر':'اسم المنتج';
 render();
 }
