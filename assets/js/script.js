@@ -289,7 +289,9 @@ function styles() {
     .product-grid .showcase-banner .product-img.hover{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .25s ease;background:#fff}
     .product-grid .showcase-banner:hover .product-img.hover{opacity:1}
     .product-grid .showcase-banner .product-img.default{display:block!important;opacity:1!important;visibility:visible;width:100%;height:230px;object-fit:contain;background:#fff}
-    .product-grid .showcase-banner .product-img.hover{display:none!important;opacity:0!important;visibility:hidden!important}
+    .product-grid .showcase-banner .product-img.hover{display:block!important;opacity:0!important;visibility:visible!important;pointer-events:none}
+    .product-grid .showcase{content-visibility:auto;contain-intrinsic-size:1px 390px}
+    @media(hover:hover) and (pointer:fine){.product-grid .showcase-banner:hover .product-img.hover{opacity:1!important}}
     .product-grid .showcase-content{padding:12px;direction:rtl;text-align:right}
     /* Kartlarda kategori yazısını gizle; ürün adını altın renkle öne çıkar */
     .product-grid .showcase-category{display:none!important}
@@ -818,8 +820,14 @@ function makeCard(p, index) {
     alternate.alt = p.name;
     alternate.loading = "lazy";
     alternate.decoding = "async";
-    alternate.src = secondSrc;
+    alternate.dataset.src = secondSrc;
     alternate.onerror = () => alternate.remove();
+    // Defer the optional second photo until a desktop user actually hovers this card.
+    banner.addEventListener("mouseenter", () => {
+      if (window.matchMedia("(hover:hover) and (pointer:fine)").matches && !alternate.src) {
+        alternate.src = alternate.dataset.src;
+      }
+    }, { once: true });
     banner.append(image, alternate);
   } else {
     banner.append(image);
