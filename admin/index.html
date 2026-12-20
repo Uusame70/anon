@@ -176,6 +176,18 @@ table{min-width:650px}
 }
 </style>
 </head>
+<nav class="mayar-quick-nav" aria-label="روابط التنقل">
+<a href="/" data-mayar-link="home">المتجر</a><a href="/analytics/" data-mayar-link="analytics">إحصائيات الزوار</a>
+</nav>
+<style>
+.mayar-quick-nav{position:fixed;top:14px;left:14px;z-index:9999;display:flex;gap:8px;flex-wrap:wrap}
+.mayar-quick-nav a{display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;border:1px solid #c49a53;border-radius:10px;background:#fff;color:#4a1729;text-decoration:none;font:600 13px Tahoma,Arial,sans-serif;box-shadow:0 3px 12px #24152112}
+.mayar-quick-nav a:hover{background:#4a1729;color:#fff}
+@media(max-width:600px){.mayar-quick-nav{top:8px;left:8px;gap:5px}.mayar-quick-nav a{padding:6px 9px;font-size:11px}}
+</style>
+<script>
+(()=>{const base=location.hostname.endsWith('github.io')?'/anon/':'/';document.querySelectorAll('[data-mayar-link]').forEach(a=>{a.href=base+(a.dataset.mayarLink==='home'?'':'analytics/');});})();
+</script>
 <body>
 
 <section id="loginScreen" class="login-wrap">
