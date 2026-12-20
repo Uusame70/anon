@@ -232,7 +232,7 @@ table{min-width:650px}
 <button class="tab" data-kind="perfumes">عطر</button>
 <button class="tab" data-kind="bottles">العبوات</button>
 </div>
-<div class="tools"><input id="search" class="search" placeholder="ابحث عن منتج…"></div>
+<div class="tools" style="display:flex;gap:8px;flex-wrap:wrap"><input id="search" class="search" placeholder="ابحث عن منتج…"><button id="convertImagesBtn" class="btn light" type="button">تحويل الصور إلى WebP</button></div><div id="convertImagesStatus" class="hint" style="padding:0 16px 10px" aria-live="polite"></div>
 </div>
 <div class="table-wrap">
 <table>
@@ -733,22 +733,88 @@ reader.readAsDataURL(file);
 });
 }
 
+async function convertFileToWebp(file){
+if(file.type==='image/webp')return file;
+if(!['image/jpeg','image/png'].includes(file.type))throw new Error('صيغة الصورة غير مدعومة للتحويل.');
+const bitmap=await createImageBitmap(file);
+try{
+const canvas=document.createElement('canvas');
+canvas.width=bitmap.width;canvas.height=bitmap.height;
+const ctx=canvas.getContext('2d',{alpha:true});
+ctx.drawImage(bitmap,0,0);
+const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('تعذّر إنشاء صورة WebP.')),'image/webp',0.88));
+if(!blob.type||blob.type!=='image/webp')throw new Error('هذا المتصفح لا يدعم تحويل WebP.');
+return new File([blob],(file.name||'mayar-image').replace(/\\.[^.]+$/,'')+'.webp',{type:'image/webp',lastModified:Date.now()});
+}finally{bitmap.close?.();}
+}
+
 async function uploadImageToB2(file){
-const dataUrl=await readFileAsDataURL(file);
+const webpFile=await convertFileToWebp(file);
+const dataUrl=await readFileAsDataURL(webpFile);
 const response=await fetch(UPLOAD_WORKER_URL,{
 method:'POST',
 headers:{'Content-Type':'application/json'},
-body:JSON.stringify({base64:dataUrl,contentType:file.type})
+body:JSON.stringify({base64:dataUrl,contentType:'image/webp'})
 });
-
 const result=await response.json().catch(()=>({}));
-if(!response.ok){
-throw new Error(result.error||result.message||'خطأ في رفع الصورة إلى B2: '+response.status);
-}
-if(!result.key){
-throw new Error('لم يتم العثور على مفتاح الصورة في استجابة الخادم.');
-}
+if(!response.ok)throw new Error(result.error||result.message||'خطأ في رفع الصورة إلى B2: '+response.status);
+if(!result.key)throw new Error('لم يتم العثور على مفتاح الصورة في استجابة الخادم.');
 return result.key;
+}
+
+async function convertRemoteImageToWebp(source){
+const url=imageUrl(source);
+if(!url)throw new Error('رابط الصورة فارغ.');
+const response=await fetch(url,{mode:'cors',cache:'no-store'});
+if(!response.ok)throw new Error('تعذّر تنزيل الصورة ('+response.status+').');
+const original=await response.blob();
+if(original.type==='image/webp')return null;
+if(!['image/jpeg','image/png'].includes(original.type))throw new Error('صيغة غير مدعومة: '+(original.type||'غير معروفة'));
+const bitmap=await createImageBitmap(original);
+try{
+const canvas=document.createElement('canvas');
+canvas.width=bitmap.width;canvas.height=bitmap.height;
+canvas.getContext('2d',{alpha:true}).drawImage(bitmap,0,0);
+const converted=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('فشل تحويل الصورة.')),'image/webp',0.88));
+if(converted.type!=='image/webp')throw new Error('المتصفح لا يدعم WebP.');
+const file=new File([converted],'mayar-'+Date.now()+'.webp',{type:'image/webp'});
+return await uploadImageToB2(file);
+}finally{bitmap.close?.();}
+}
+
+async function convertExistingImages(){
+const button=$('convertImagesBtn'),status=$('convertImagesStatus');
+if(!confirm('سيتم فحص صور المنتجات والعطور والعبوات. الصور غير WebP ستُرفع كنسخ WebP جديدة ثم يُحدّث رابطها في قاعدة البيانات. لن تُحذف النسخ الأصلية. هل تريد المتابعة؟'))return;
+button.disabled=true;
+let converted=0,skipped=0,failed=0,done=0;
+const jobs=[];
+try{
+const [cosmeticsResult,perfumesResult,bottlesResult]=await Promise.all([
+client.from('whatsapp_products').select('id,img'),
+client.from('perfumes').select('id,image_url'),
+client.from('perfume_bottles').select('id,image_url')
+]);
+const queryError=cosmeticsResult.error||perfumesResult.error||bottlesResult.error;
+if(queryError)throw queryError;
+(cosmeticsResult.data||[]).forEach(row=>{if(row.img)jobs.push({table:'whatsapp_products',id:row.id,field:'img',url:row.img});});
+(perfumesResult.data||[]).forEach(row=>{if(row.image_url)jobs.push({table:'perfumes',id:row.id,field:'image_url',url:row.image_url});});
+(bottlesResult.data||[]).forEach(row=>{if(row.image_url)jobs.push({table:'perfume_bottles',id:row.id,field:'image_url',url:row.image_url});});
+for(const job of jobs){
+done++;
+status.textContent='جارٍ فحص الصور: '+done+' / '+jobs.length+' — تم تحويل '+converted+'، تم تجاوز '+skipped+'، تعذّر '+failed;
+try{
+const newKey=await convertRemoteImageToWebp(job.url);
+if(newKey===null){skipped++;continue;}
+const {error}=await client.from(job.table).update({[job.field]:newKey}).eq('id',job.id);
+if(error)throw error;
+converted++;
+}catch(error){failed++;console.warn('MAYAR WebP conversion failed:',job.id,error);}
+}
+status.textContent='اكتمل الفحص. تم تحويل '+converted+' صورة، كانت WebP مسبقاً '+skipped+'، وتعذّر تحويل '+failed+'.';
+toast('اكتمل فحص صور WebP.');
+}catch(error){
+status.textContent='تعذّر إكمال التحويل: '+(error.message||'خطأ غير معروف');
+}finally{button.disabled=false;}
 }
 
 async function saveProduct(e){
@@ -1009,6 +1075,7 @@ session=null;
 setLogin(true);
 };
 
+$('convertImagesBtn').onclick=convertExistingImages;
 $('saveShippingSettings').onclick=saveShippingSettings;
 $('addBtn').onclick=()=>openEditor();
 // Fiyatlar artık her parfümün kendi düzenleme penceresinden yönetiliyor.
