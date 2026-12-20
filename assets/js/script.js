@@ -666,8 +666,11 @@ function makeCard(p, index) {
   const image = document.createElement("img");
   image.className = "product-img default";
   image.alt = p.name;
-  image.loading = index < 4 ? "eager" : "lazy";
+  // Load only the first two visible product images eagerly; defer the rest.
+  image.loading = index < 2 ? "eager" : "lazy";
+  image.fetchPriority = index === 0 ? "high" : "auto";
   image.decoding = "async";
+  image.setAttribute("sizes", "(max-width: 768px) 50vw, (max-width: 1100px) 33vw, 25vw");
 
   const src = imgUrl(p.image);
   const secondSrc = imgUrl(p.secondImage);
