@@ -20,6 +20,7 @@ let maxPriceFilter = "";
 let sortMode = "default";
 let perfumeIntensities = [];
 let perfumeSizes = [];
+let perfumeBottles = [];
 let freeShippingThreshold = null;
 let perfumePrices = [];
 let perfumeGroups = [];
@@ -297,7 +298,15 @@ function styles() {
     .mayar-detail{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center;direction:rtl}
     .mayar-detail img{width:100%;height:300px;object-fit:contain;background:#faf8f6}
     .mayar-detail h2{font-size:24px;line-height:1.5}
-    .mayar-price{font-size:22px;font-weight:bold;color:#8a622d;margin:14px 0}\n    .mayar-option-label{display:block;font-weight:800;color:#4a1729;margin:12px 0 6px}\n    .mayar-option{display:block;width:100%;padding:12px;border:1px solid #dfd2d7;border-radius:9px;background:#fff;color:#282126;font:inherit;direction:rtl}\n    .mayar-add:disabled{opacity:.45;cursor:not-allowed}
+    .mayar-price{font-size:22px;font-weight:bold;color:#8a622d;margin:14px 0}\n    .mayar-option-label{display:block;font-weight:800;color:#4a1729;margin:12px 0 6px}\n    .mayar-option{display:block;width:100%;padding:12px;border:1px solid #dfd2d7;border-radius:9px;background:#fff;color:#282126;font:inherit;direction:rtl}
+    .mayar-bottle-wrap{margin-top:14px}
+    .mayar-bottle-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:9px;margin-top:8px}
+    .mayar-bottle-option{display:flex;min-width:0;flex-direction:column;align-items:center;gap:6px;padding:9px 6px;border:1px solid #e8dfe0;border-radius:10px;background:#fff;color:#4a1729;cursor:pointer;font:inherit;text-align:center}
+    .mayar-bottle-option.active{border:2px solid #b58b42;background:#fff9ef;box-shadow:0 0 0 2px #b58b4220}
+    .mayar-bottle-option img{width:100%;height:76px;object-fit:contain}
+    .mayar-bottle-placeholder{height:76px;display:grid;place-items:center;font-size:34px;color:#b58b42}
+    .mayar-bottle-name{font-weight:800;font-size:12px;line-height:1.4}
+    .mayar-bottle-option small{font-size:11px;color:#8a622d}\n    .mayar-add:disabled{opacity:.45;cursor:not-allowed}
     .mayar-copy-link{border:1px solid #d9bd83;border-radius:9px;padding:10px 12px;background:#fffaf3;color:#4a1729;font:inherit;font-weight:700;cursor:pointer}
     .mayar-copy-link:hover{background:#f2e6d3}
     .mayar-row{display:grid;grid-template-columns:65px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #eee;direction:rtl}
@@ -553,16 +562,28 @@ function add(id, options = {}) {
         String(x.intensity_id) === String(intensityId) &&
         String(x.size_id) === String(sizeId))
     : null;
-  const unitPrice = p.type === "perfume"
+  let unitPrice = p.type === "perfume"
     ? (priceRow ? Number(priceRow.price) : null)
     : (Number(p.price) || 0);
   if (p.type === "perfume" && (!Number.isFinite(unitPrice) || unitPrice < 0)) {
     toast("هذا الخيار غير متوفر حالياً، اختر تركيزاً وحجماً آخر");
     return;
   }
+  const matchingBottles = p.type === "perfume"
+    ? perfumeBottles.filter(x => x.active !== false && String(x.size_id) === String(sizeId))
+    : [];
+  const bottle = matchingBottles.length
+    ? matchingBottles.find(x => String(x.id) === String(options.bottleId))
+    : null;
+  if (p.type === "perfume" && matchingBottles.length && !bottle) {
+    toast("يرجى اختيار شكل العبوة");
+    return;
+  }
+  const bottleDiff = bottle ? (Number(bottle.price_diff) || 0) : 0;
+  unitPrice += bottleDiff;
   const intensity = perfumeIntensities.find(x => String(x.id) === String(intensityId));
   const size = perfumeSizes.find(x => String(x.id) === String(sizeId));
-  const key = [id, intensityId, sizeId].join("|");
+  const key = [id, intensityId, sizeId, bottle?.id || ""].join("|");
   const found = cart.find(x => x.key === key);
   if (found) found.qty++;
   else cart.push({
@@ -570,13 +591,16 @@ function add(id, options = {}) {
     intensityId: intensityId || null,
     intensityName: intensity?.name || "",
     sizeId: sizeId || null,
-    sizeName: size?.label || size?.name || ""
+    sizeName: size?.label || size?.name || "",
+    bottleId: bottle?.id || null,
+    bottleName: bottle?.name || "",
+    bottleImage: bottle?.image_url || "",
+    bottlePriceDiff: bottleDiff
   });
   save();
   updateCounts();
   toast("تمت إضافة المنتج إلى السلة");
 }
-
 function fav(id) {
   if (favorites.includes(id)) {
     favorites = favorites.filter(x => x !== id);
@@ -629,10 +653,39 @@ function details(id) {
   const sizeOptions = isPerfume ? perfumeSizes.filter(x => x.active !== false) : [];
   const defaultIntensity = String(p.defaultIntensityId || intensityOptions[0]?.id || "");
   const defaultSize = String(p.defaultSizeId || sizeOptions[0]?.id || "");
-  const initialPrice = isPerfume
-    ? perfumePrices.find(x => String(x.perfume_id) === String(p.sourceId) &&
-        String(x.intensity_id) === defaultIntensity && String(x.size_id) === defaultSize)?.price
-    : p.price;
+  let selectedBottleId = "";
+  const getBasePrice = () => perfumePrices.find(x =>
+    String(x.perfume_id) === String(p.sourceId) &&
+    String(x.intensity_id) === String($("#mayarIntensity")?.value) &&
+    String(x.size_id) === String($("#mayarSize")?.value)
+  );
+  const renderBottles = () => {
+    const sizeId = $("#mayarSize")?.value;
+    const options = perfumeBottles.filter(x =>
+      x.active !== false && String(x.size_id) === String(sizeId)
+    );
+    if (!options.length) {
+      selectedBottleId = "";
+      const wrap = $("#mayarBottleWrap");
+      if (wrap) wrap.hidden = true;
+      return;
+    }
+    if (!options.some(x => String(x.id) === String(selectedBottleId))) {
+      selectedBottleId = String(options[options.length - 1].id);
+    }
+    const wrap = $("#mayarBottleWrap");
+    if (wrap) wrap.hidden = false;
+    const container = $("#mayarBottleOptions");
+    if (container) container.innerHTML = options.map(x => {
+      const active = String(x.id) === String(selectedBottleId);
+      const diff = Number(x.price_diff) || 0;
+      return `<button type="button" class="mayar-bottle-option${active ? " active" : ""}" data-do="bottle" data-bottle-id="${esc(x.id)}" aria-pressed="${active}">
+        ${x.image_url ? `<img src="${esc(imgUrl(x.image_url))}" alt="${esc(x.name)}" onerror="this.style.display='none'">` : `<span class="mayar-bottle-placeholder">◇</span>`}
+        <span class="mayar-bottle-name">${esc(x.name)}</span>
+        <small>${diff > 0 ? "+" + money(diff) : diff < 0 ? money(diff) : "مجاناً"}</small>
+      </button>`;
+    }).join("");
+  };
   layer(`<div class="mayar-detail">
     <img src="${esc(imgUrl(p.image))}" alt="${esc(p.name)}" onerror="this.style.visibility='hidden'">
     <div><p>${esc(categoryLabels(p.category).join("، "))}</p><h2>${esc(p.name)}</h2>
@@ -646,8 +699,12 @@ function details(id) {
       <select id="mayarSize" class="mayar-option">
         ${sizeOptions.map(x=>`<option value="${esc(x.id)}" ${String(x.id)===defaultSize?"selected":""}>${esc(x.label||x.name)}</option>`).join("")}
       </select>
+      <div id="mayarBottleWrap" class="mayar-bottle-wrap" hidden>
+        <label class="mayar-option-label">اختر شكل العبوة</label>
+        <div id="mayarBottleOptions" class="mayar-bottle-options"></div>
+      </div>
     ` : ""}
-    <div class="mayar-price" id="mayarDetailPrice">${money(initialPrice)}</div>
+    <div class="mayar-price" id="mayarDetailPrice">${money(isPerfume ? getBasePrice()?.price : p.price)}</div>
     <div class="mayar-actions">
       <button class="mayar-add" data-do="add" data-id="${esc(id)}">أضف إلى السلة</button>
       <button class="mayar-fav" data-do="fav" data-id="${esc(id)}">♡ المفضلة</button>
@@ -655,23 +712,29 @@ function details(id) {
     </div></div></div>`);
   if (isPerfume) {
     const updatePrice = () => {
-      const intensityId = $("#mayarIntensity")?.value;
-      const sizeId = $("#mayarSize")?.value;
-      const row = perfumePrices.find(x => String(x.perfume_id) === String(p.sourceId) &&
-        String(x.intensity_id) === String(intensityId) &&
-        String(x.size_id) === String(sizeId));
+      const row = getBasePrice();
       const validPrice = row && Number.isFinite(Number(row.price)) && Number(row.price) >= 0;
+      const selectedBottle = perfumeBottles.find(x => String(x.id) === String(selectedBottleId));
+      const bottleOptions = perfumeBottles.filter(x =>
+        x.active !== false && String(x.size_id) === String($("#mayarSize")?.value)
+      );
+      const bottleRequired = bottleOptions.length > 0;
+      const validBottle = !bottleRequired || !!selectedBottle;
+      const total = validPrice ? Number(row.price) + (selectedBottle ? (Number(selectedBottle.price_diff) || 0) : 0) : null;
       const priceEl = $("#mayarDetailPrice");
-      if (priceEl) priceEl.textContent = validPrice ? money(Number(row.price)) : "هذا الخيار غير متوفر";
+      if (priceEl) priceEl.textContent = validPrice && validBottle ? money(total) : (!validBottle ? "يرجى اختيار شكل العبوة" : "هذا الخيار غير متوفر");
       const addButton = $("#mayarContent .mayar-add");
-      if (addButton) addButton.disabled = !validPrice;
+      if (addButton) addButton.disabled = !validPrice || !validBottle;
     };
     $("#mayarIntensity")?.addEventListener("change", updatePrice);
-    $("#mayarSize")?.addEventListener("change", updatePrice);
+    $("#mayarSize")?.addEventListener("change", () => {
+      renderBottles();
+      updatePrice();
+    });
+    renderBottles();
     updatePrice();
   }
 }
-
 function showCart() {
   const rows = cart.map(x => ({...x,p:getItem(x.id)})).filter(x => x.p);
   const total = rows.reduce((sum,x) => sum + (Number(x.unitPrice ?? x.p.price)||0)*x.qty,0);
@@ -681,6 +744,7 @@ function showCart() {
       <div><b>${esc(x.p.name)}</b>
       ${x.intensityName ? `<div>التركيز: ${esc(x.intensityName)}</div>` : ""}
       ${x.sizeName ? `<div>الحجم: ${esc(x.sizeName)}</div>` : ""}
+      ${x.bottleName ? `<div>شكل العبوة: ${esc(x.bottleName)}</div>` : ""}
       <div class="mayar-row-meta">
         <div class="mayar-row-price">${money(x.unitPrice ?? x.p.price)}</div>
         <div class="mayar-qty-controls" aria-label="تغيير الكمية">
@@ -939,7 +1003,7 @@ async function sendWhatsAppOrder() {
       showCart();
       return;
     }
-    row.unitPrice = Number(currentPrice.price);
+    row.unitPrice = Number(currentPrice.price) + (Number(row.bottlePriceDiff) || 0);
   }
 
   if (!db) {
@@ -963,6 +1027,8 @@ async function sendWhatsAppOrder() {
       unit_price:Number(x.unitPrice ?? x.p.price)||0,
       intensity:x.intensityName||null,
       size:x.sizeName||null,
+      bottle:x.bottleName||null,
+      bottle_price_diff:Number(x.bottlePriceDiff)||0,
       line_total:(Number(x.unitPrice ?? x.p.price)||0)*x.qty
     }));
 
@@ -993,6 +1059,7 @@ async function sendWhatsAppOrder() {
         (index + 1) + ") " + x.p.name,
         ...(x.intensityName ? ["   • التركيز: " + x.intensityName] : []),
         ...(x.sizeName ? ["   • حجم العبوة: " + x.sizeName] : []),
+        ...(x.bottleName ? ["   • شكل العبوة: " + x.bottleName] : []),
         "   • السعر: " + money(x.unitPrice ?? x.p.price),
         "   • الكمية: " + x.qty,
         "   • المجموع: " + money((Number(x.unitPrice ?? x.p.price)||0)*x.qty),
@@ -1040,8 +1107,15 @@ function createBackToTop() {
   button.textContent = "↑";
   button.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
   document.body.append(button);
-  const update = () => button.classList.toggle("visible", Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0, document.body.scrollTop || 0) > 180);
+  const update = () => {
+    const modalOpen = !!$("#mayarLayer.open");
+    const scrolled = Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0, document.body.scrollTop || 0) > 180;
+    button.classList.toggle("visible", scrolled && !modalOpen);
+    button.hidden = modalOpen;
+  };
   window.addEventListener("scroll", update, { passive: true });
+  const observer = new MutationObserver(update);
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   update();
 }
 
@@ -1060,7 +1134,8 @@ function bind() {
 
       if (action === "add") add(id, {
         intensityId: $("#mayarIntensity")?.value,
-        sizeId: $("#mayarSize")?.value
+        sizeId: $("#mayarSize")?.value,
+        bottleId: $("#mayarBottleOptions .mayar-bottle-option.active")?.dataset.bottleId || ""
       });
 
       if (action === "fav") {
@@ -1072,6 +1147,23 @@ function bind() {
 
       if (action === "details") details(id);
       if (action === "copy-link") copyProductLink(id);
+      if (action === "bottle") {
+        const bottleId = button.dataset.bottleId;
+        const selected = perfumeBottles.find(x => String(x.id) === String(bottleId));
+        if (selected) {
+          document.querySelectorAll(".mayar-bottle-option").forEach(el => {
+            const active = el.dataset.bottleId === String(bottleId);
+            el.classList.toggle("active", active);
+            el.setAttribute("aria-pressed", String(active));
+          });
+          const price = $("#mayarDetailPrice");
+          const p = getItem($("#mayarContent .mayar-add")?.dataset.id);
+          const row = p && perfumePrices.find(x => String(x.perfume_id) === String(p.sourceId) && String(x.intensity_id) === String($("#mayarIntensity")?.value) && String(x.size_id) === String($("#mayarSize")?.value));
+          const buttonAdd = $("#mayarContent .mayar-add");
+          if (price && row) price.textContent = money(Number(row.price) + (Number(selected.price_diff) || 0));
+          if (buttonAdd) buttonAdd.dataset.bottleId = bottleId;
+        }
+      }
 
       if (action === "plus" || action === "minus") {
         const key = button.dataset.key || id;
@@ -1161,7 +1253,8 @@ async function start() {
         db.from("categories").select("id,label,type,active,sort_order").eq("type","gender").eq("active",true).order("sort_order"),
         db.from("perfume_intensities").select("id,name,active,sort_order").eq("active",true).order("sort_order"),
         db.from("perfume_sizes").select("id,label,active,sort_order").eq("active",true).order("sort_order"),
-        db.from("perfume_prices").select("id,perfume_id,intensity_id,size_id,price")
+        db.from("perfume_prices").select("id,perfume_id,intensity_id,size_id,price"),
+        db.from("perfume_bottles").select("id,name,size_id,image_url,price_diff,active,sort_order").eq("active",true).order("sort_order")
       ])
     ]);
     if (shippingSetting.error) {
@@ -1175,7 +1268,7 @@ async function start() {
       freeShippingThreshold = Number(threshold) > 0 ? Number(threshold) : null;
     }
     updateOrderBar();
-    const [c,p,groupsResult,i,z,pr] = catalogResults;
+    const [c,p,groupsResult,i,z,pr,bottleResult] = catalogResults;
 
     for (const result of [c,p,i,z,pr]) {
       if (result.error) throw result.error;
@@ -1198,6 +1291,8 @@ async function start() {
     perfumeIntensities = i.data || [];
     perfumeSizes = z.data || [];
     perfumePrices = pr.data || [];
+    perfumeBottles = bottleResult?.error ? [] : (bottleResult?.data || []);
+    if (bottleResult?.error) console.warn("Şişe seçenekleri yüklenemedi:", bottleResult.error);
     // Index prices once instead of searching the full price list for every perfume.
     const validIntensityIds = new Set(perfumeIntensities.map(v=>String(v.id)));
     const validSizeIds = new Set(perfumeSizes.map(v=>String(v.id)));
