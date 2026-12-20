@@ -316,7 +316,6 @@ table{min-width:650px}
     <div class="field span2"><label for="bottleSize">حجم العبوة</label><select id="bottleSize"><option value="">اختر حجم العبوة</option></select></div>
     <div class="field span2 bottle-image-field"><label for="bottleImageFile">صورة العبوة</label><input id="bottleImageFile" type="file" accept="image/jpeg,image/png,image/webp"><input id="bottleImage" type="hidden"><img id="bottleImagePreview" class="preview hidden" alt="معاينة صورة العبوة"><small class="hint">JPG أو PNG أو WebP، حتى 8 ميغابايت.</small></div>
     <div class="field"><label for="bottleDiff">فرق السعر (+ أو -)</label><input id="bottleDiff" type="number" step="0.01" value="0"></div>
-    <div class="field"><label for="bottleOrder">ترتيب العرض</label><input id="bottleOrder" type="number" step="1" value="0"></div>
     <div class="field span2"><label class="checkline"><input id="bottleActive" type="checkbox" checked> مفعّلة</label></div>
    </div>
    <div id="bottleEditorError" class="error"></div>
@@ -894,14 +893,14 @@ function closePriceManager(){$('priceModalBack').classList.add('hidden');}
 let bottleRows=[], bottleSizes=[], editingBottleId=null, selectedBottleImageFile=null;
 function resetBottleForm(){
  editingBottleId=null;selectedBottleImageFile=null;$('bottleImageFile').value='';$('bottleImage').value='';$('bottleImagePreview').removeAttribute('src');$('bottleImagePreview').classList.add('hidden');$('bottleEditorError').textContent='';$('bottleEditorTitle').textContent='إضافة عبوة جديدة';
- $('bottleName').value='';$('bottleDiff').value='0';$('bottleOrder').value='0';$('bottleActive').checked=true;
+ $('bottleName').value='';$('bottleDiff').value='0';$('bottleActive').checked=true;
  $('saveBottleBtn').textContent='إضافة العبوة';$('cancelBottleEdit').hidden=true;
 }
 async function loadBottleManager(){
  $('bottleManagerError').textContent='';$('bottleRows').innerHTML='<div class="price-empty">جارٍ تحميل العبوات…</div>';
  const [sizes,bottles]=await Promise.all([
   client.from('perfume_sizes').select('id,label,active,sort_order').order('sort_order'),
-  client.from('perfume_bottles').select('id,name,size_id,image_url,price_diff,active,sort_order').order('sort_order')
+  client.from('perfume_bottles').select('id,name,size_id,image_url,price_diff,active').order('id',{ascending:true})
  ]);
  const error=sizes.error||bottles.error;
  if(error){$('bottleRows').innerHTML='<div class="price-empty">تعذّر تحميل أشكال العبوات.</div>';$('bottleManagerError').textContent=error.message+' — تحقق من جدول perfume_bottles وصلاحيات RLS.';return;}
@@ -938,20 +937,19 @@ function openBottleEditor(b=null){
   const previewUrl=imageUrl(b.image_url);
   if(previewUrl){$('bottleImagePreview').src=previewUrl;$('bottleImagePreview').classList.remove('hidden');}
   $('bottleDiff').value=Number(b.price_diff)||0;
-  $('bottleOrder').value=Number(b.sort_order)||0;
   $('bottleActive').checked=b.active!==false;
  }
  $('bottleEditorBack').classList.remove('hidden');
 }
 function closeBottleEditor(){$('bottleEditorBack').classList.add('hidden');resetBottleForm();}
 async function saveBottle(){
- const name=$('bottleName').value.trim(),size_id=$('bottleSize').value,image_url=$('bottleImage').value.trim(),price_diff=Number($('bottleDiff').value),sort_order=Number($('bottleOrder').value)||0,active=$('bottleActive').checked;
+ const name=$('bottleName').value.trim(),size_id=$('bottleSize').value,image_url=$('bottleImage').value.trim(),price_diff=Number($('bottleDiff').value),active=$('bottleActive').checked;
  $('bottleEditorError').textContent='';
  if(!name||!size_id||!Number.isFinite(price_diff)){ $('bottleEditorError').textContent='أدخل اسم العبوة وحجمها وفرق سعر صحيح.';return;}
  let finalImage=image_url;
  const button=$('saveBottleBtn');button.disabled=true;button.textContent='جارٍ الحفظ…';
  try{if(selectedBottleImageFile){button.textContent='جارٍ رفع الصورة إلى B2…';finalImage=await uploadImageToB2(selectedBottleImageFile);}}catch(error){button.disabled=false;button.textContent=editingBottleId?'حفظ التعديلات':'إضافة العبوة';$('bottleManagerError').textContent=error.message;return;}
- const payload={name,size_id:Number(size_id),image_url:finalImage,price_diff,sort_order,active};
+ const payload={name,size_id:Number(size_id),image_url:finalImage,price_diff,active};
  const result=editingBottleId
   ? await client.from('perfume_bottles').update(payload).eq('id',editingBottleId)
   : await client.from('perfume_bottles').insert(payload);
