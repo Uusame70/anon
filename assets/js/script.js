@@ -36,7 +36,7 @@ function mayarSendAnalytics(payload) {
   sessionStorage.setItem("mayar_analytics_visitor", mayarVisitorId);
   const data = JSON.stringify({ ...payload, visitor_id: mayarVisitorId, page_path: location.pathname, referrer: document.referrer });
   try {
-    fetch(MAYAR_ANALYTICS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: data, keepalive: true }).catch(() => {});
+    fetch(MAYAR_ANALYTICS_URL, { method: "POST", headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY }, body: data, keepalive: true }).catch(() => {});
   } catch (_) {}
 }
 function mayarFinishProductView() {
