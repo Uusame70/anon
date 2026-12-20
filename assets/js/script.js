@@ -353,6 +353,7 @@ function styles() {
     @media(max-width:600px){.mayar-detail{grid-template-columns:1fr}.mayar-detail img{height:220px}.mayar-box{padding:16px}.mayar-row{grid-template-columns:55px 1fr}.mayar-row>:last-child{grid-column:2}}
     @media(max-width:420px){.product-grid{gap:9px}.product-grid .showcase-banner .product-img.default{height:145px}.product-grid .showcase-content{padding:8px}#mayarOrderBar{padding-inline:10px}#mayarOrderButton{padding:11px 10px;font-size:13px}#mayarOrderBar .total{font-size:12px}}
     #mayarBackToTop{position:fixed!important;right:18px!important;bottom:112px!important;z-index:10001!important;width:42px;height:42px;display:grid!important;place-items:center;border:1px solid #d9bd83;border-radius:50%;background:linear-gradient(145deg,#68263b,#3d1223);color:#f4d89d;box-shadow:0 5px 16px rgba(61,18,35,.28),inset 0 1px 0 rgba(255,255,255,.16);font-size:22px;font-weight:700;line-height:1;cursor:pointer;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s,box-shadow .2s}
+    #mayarBackToTop[hidden]{display:none!important}
     #mayarBackToTop.visible{opacity:1!important;visibility:visible!important;transform:translateY(0)}
     #mayarBackToTop:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(61,18,35,.34),inset 0 1px 0 rgba(255,255,255,.2)}
     #mayarBackToTop:active{transform:translateY(0) scale(.94)}
