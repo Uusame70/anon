@@ -1010,7 +1010,7 @@ setLogin(true);
 
 $('saveShippingSettings').onclick=saveShippingSettings;
 $('addBtn').onclick=()=>openEditor();
-$('priceManagerBtn').onclick=async()=>{$('priceModalBack').classList.remove('hidden');await loadPriceManager();};
+// Fiyatlar artık her parfümün kendi düzenleme penceresinden yönetiliyor.
 $('bottleManagerBtn').onclick=async()=>{$('bottleModalBack').classList.remove('hidden');await loadBottleManager();};
 $('addBottleBtn').onclick=()=>openBottleEditor();$('closeBottleEditor').onclick=closeBottleEditor;$('cancelBottleEdit').onclick=closeBottleEditor;
 $('bottleEditorBack').addEventListener('click',e=>{if(e.target===$('bottleEditorBack'))closeBottleEditor();});
