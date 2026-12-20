@@ -30,6 +30,10 @@ button{cursor:pointer}
 .full{width:100%}
 .hint{font-size:12px;color:var(--muted);margin-top:12px}
 .error{color:var(--red);font-size:13px;margin-top:10px;white-space:pre-wrap}
+.mayar-quick-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
+.mayar-quick-nav a{display:inline-flex;align-items:center;justify-content:center;padding:7px 13px;border:1px solid #c49a53;border-radius:10px;background:#fff;color:#4a1729;text-decoration:none;font:600 12px Tahoma,Arial,sans-serif;white-space:nowrap}
+.mayar-quick-nav a:hover{background:#f4e8d2}
+@media(max-width:600px){.topbar{gap:8px;padding:10px 12px;flex-wrap:wrap}.mayar-quick-nav{order:3;width:100%;margin:0;justify-content:flex-start}.mayar-quick-nav a{padding:5px 10px;font-size:11px}}
 .topbar{min-height:74px;background:var(--wine);color:white;display:flex;align-items:center;justify-content:space-between;padding:13px clamp(16px,4vw,48px)}
 .topbar .brand{font-size:21px}
 .topbar .subbrand{color:#d9c7c9;margin:0;font-size:9px}
@@ -176,18 +180,7 @@ table{min-width:650px}
 }
 </style>
 </head>
-<nav class="mayar-quick-nav" aria-label="روابط التنقل">
-<a href="/" data-mayar-link="home">المتجر</a><a href="/analytics/" data-mayar-link="analytics">إحصائيات الزوار</a>
-</nav>
-<style>
-.mayar-quick-nav{position:fixed;top:14px;left:14px;z-index:9999;display:flex;gap:8px;flex-wrap:wrap}
-.mayar-quick-nav a{display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;border:1px solid #c49a53;border-radius:10px;background:#fff;color:#4a1729;text-decoration:none;font:600 13px Tahoma,Arial,sans-serif;box-shadow:0 3px 12px #24152112}
-.mayar-quick-nav a:hover{background:#4a1729;color:#fff}
-@media(max-width:600px){.mayar-quick-nav{top:8px;left:8px;gap:5px}.mayar-quick-nav a{padding:6px 9px;font-size:11px}}
-</style>
-<script>
-(()=>{const base=location.hostname.endsWith('github.io')?'/anon/':'/';document.querySelectorAll('[data-mayar-link]').forEach(a=>{a.href=base+(a.dataset.mayarLink==='home'?'':'analytics/');});})();
-</script>
+
 <body>
 
 <section id="loginScreen" class="login-wrap">
@@ -208,6 +201,12 @@ table{min-width:650px}
 
 <div id="app" class="hidden">
 <header class="topbar">
+<nav class="mayar-quick-nav" aria-label="روابط التنقل">
+<a href="/" data-mayar-link="home">المتجر</a><a href="/analytics/" data-mayar-link="analytics">إحصائيات الزوار</a>
+</nav>
+<script>
+(()=>{const base=location.hostname.endsWith('github.io')?'/anon/':'/';document.querySelectorAll('[data-mayar-link]').forEach(a=>{a.href=base+(a.dataset.mayarLink==='home'?'':'analytics/');});})();
+</script>
 <div><div class="brand">MAYAR KOZMETIK</div><div class="subbrand">لوحة إدارة المتجر</div></div>
 <div class="user-area"><span id="userEmail"></span><button id="logoutBtn" class="btn light">تسجيل الخروج</button></div>
 </header>
