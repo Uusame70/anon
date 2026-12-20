@@ -683,7 +683,7 @@ function details(id) {
       return `<button type="button" class="mayar-bottle-option${active ? " active" : ""}" data-do="bottle" data-bottle-id="${esc(x.id)}" aria-pressed="${active}">
         ${x.image_url ? `<img src="${esc(imgUrl(x.image_url))}" alt="${esc(x.name)}" onerror="this.style.display='none'">` : `<span class="mayar-bottle-placeholder">◇</span>`}
         <span class="mayar-bottle-name">${esc(x.name)}</span>
-        <small>${diff > 0 ? "+" + money(diff) : diff < 0 ? money(diff) : "مجاناً"}</small>
+        <small>${diff >= 0 ? "+" + money(diff) : money(diff)}</small>
       </button>`;
     }).join("");
   };
