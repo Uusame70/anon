@@ -1093,10 +1093,18 @@ async function start() {
   db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
   try {
-    const shippingSetting = await db.from("store_settings")
-      .select("value")
-      .eq("key", "free_shipping_threshold")
-      .maybeSingle();
+    // Ayarları ve katalog verilerini aynı anda iste; ilk açılışta seri beklemeyi önle.
+    const [shippingSetting, catalogResults] = await Promise.all([
+      db.from("store_settings").select("value").eq("key", "free_shipping_threshold").maybeSingle(),
+      Promise.all([
+        db.from("whatsapp_products").select("*"),
+        db.from("perfumes").select("*"),
+        db.from("categories").select("id,label,type,active,sort_order").eq("type","gender").eq("active",true).order("sort_order"),
+        db.from("perfume_intensities").select("id,name,active,sort_order").eq("active",true).order("sort_order"),
+        db.from("perfume_sizes").select("id,label,active,sort_order").eq("active",true).order("sort_order"),
+        db.from("perfume_prices").select("id,perfume_id,intensity_id,size_id,price")
+      ])
+    ]);
     if (shippingSetting.error) {
       console.warn("Kargo ücretsiz eşik ayarı okunamadı; ürünler yüklenmeye devam edecek:", shippingSetting.error);
       freeShippingThreshold = null;
@@ -1108,14 +1116,7 @@ async function start() {
       freeShippingThreshold = Number(threshold) > 0 ? Number(threshold) : null;
     }
     updateOrderBar();
-    const [c,p,groupsResult,i,z,pr] = await Promise.all([
-      db.from("whatsapp_products").select("*"),
-      db.from("perfumes").select("*"),
-      db.from("categories").select("id,label,type,active,sort_order").eq("type","gender").eq("active",true).order("sort_order"),
-      db.from("perfume_intensities").select("id,name,active,sort_order").eq("active",true).order("sort_order"),
-      db.from("perfume_sizes").select("id,label,active,sort_order").eq("active",true).order("sort_order"),
-      db.from("perfume_prices").select("id,perfume_id,intensity_id,size_id,price")
-    ]);
+    const [c,p,groupsResult,i,z,pr] = catalogResults;
 
     for (const result of [c,p,i,z,pr]) {
       if (result.error) throw result.error;
@@ -1138,14 +1139,22 @@ async function start() {
     perfumeIntensities = i.data || [];
     perfumeSizes = z.data || [];
     perfumePrices = pr.data || [];
+    // Index prices once instead of searching the full price list for every perfume.
+    const validIntensityIds = new Set(perfumeIntensities.map(v=>String(v.id)));
+    const validSizeIds = new Set(perfumeSizes.map(v=>String(v.id)));
+    const firstPriceByPerfume = new Map();
+    for (const priceRow of perfumePrices) {
+      const perfumeId = String(priceRow.perfume_id);
+      if (!firstPriceByPerfume.has(perfumeId) &&
+          validIntensityIds.has(String(priceRow.intensity_id)) &&
+          validSizeIds.has(String(priceRow.size_id))) {
+        firstPriceByPerfume.set(perfumeId, priceRow);
+      }
+    }
     const perfumes=(p.data||[])
       .filter(x=>x.active!==false)
       .map(x=>{
-        const row=perfumePrices.find(y=>
-          String(y.perfume_id)===String(x.id) &&
-          perfumeIntensities.some(v=>String(v.id)===String(y.intensity_id)) &&
-          perfumeSizes.some(v=>String(v.id)===String(y.size_id))
-        );
+        const row=firstPriceByPerfume.get(String(x.id));
         return {
           id:"p-"+x.id,
           sourceId:x.id,
@@ -1169,7 +1178,8 @@ async function start() {
     const sharedProductId = new URLSearchParams(window.location.search).get("product");
     if (sharedProductId && items.some(item => String(item.id) === sharedProductId)) details(sharedProductId);
 
-    await renderFeaturedProduct();
+    // Render the catalog immediately; the featured-product setting loads independently.
+    renderFeaturedProduct();
 
     grid.innerHTML="";
 
