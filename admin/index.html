@@ -144,7 +144,7 @@ table{min-width:650px}
 <div class="stat"><small>إجمالي المنتجات</small><strong id="totalCount">—</strong></div>
 </div>
 
-<section class="panel" id="productPanel">
+<section class="panel" style="margin-bottom:14px">
 <div class="toolbar">
 <div class="tabs">
 <button class="tab active" data-kind="cosmetics">مستحضرات التجميل</button>
@@ -153,6 +153,8 @@ table{min-width:650px}
 </div>
 <div class="tools"><input id="search" class="search" placeholder="ابحث عن منتج…"></div>
 </div>
+</section>
+<section class="panel" id="productPanel">
 <div class="table-wrap">
 <table>
 <thead><tr><th>المنتج</th><th>الفئة</th><th>السعر</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
@@ -463,6 +465,8 @@ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.datas
 $('productPanel').classList.toggle('hidden',k==='bottles');
 $('bottlePanel').classList.toggle('hidden',k!=='bottles');
 $('stats').classList.toggle('hidden',k==='bottles');
+$('addBtn').classList.toggle('hidden',k==='bottles');
+$('search').classList.toggle('hidden',k==='bottles');
 if(k==='bottles'){loadMainBottleSizes();return;}
 $('addBtn').textContent=k==='cosmetics'?'＋ إضافة منتج تجميل':'＋ إضافة عطر';
 $('categoryWrap').classList.toggle('hidden',k==='perfumes');
