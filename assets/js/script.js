@@ -881,7 +881,7 @@ function makeCard(p, index) {
 }
 
 /* ÖNE ÇIKAN ÜRÜN */
-async function renderFeaturedProduct() {
+function renderFeaturedProduct(setting) {
   const section = $("#mayarFeatured");
 
   if (!section || !db) return;
@@ -889,16 +889,6 @@ async function renderFeaturedProduct() {
   section.hidden = true;
 
   try {
-    const { data, error } = await db
-      .from("store_settings")
-      .select("value")
-      .eq("key", "featured_product")
-      .maybeSingle();
-
-    if (error) throw error;
-
-    const setting = data?.value;
-
     if (
       !setting ||
       !setting.id ||
@@ -931,6 +921,10 @@ async function renderFeaturedProduct() {
       section.hidden = true;
     };
 
+    // The featured image is the page's LCP element: prioritize it before starting its request.
+    image.loading = "eager";
+    image.fetchPriority = "high";
+    image.decoding = "async";
     image.src = imageUrl;
     image.alt = product.name;
 
@@ -1265,8 +1259,9 @@ async function start() {
 
   try {
     // Ayarları ve katalog verilerini aynı anda iste; ilk açılışta seri beklemeyi önle.
-    const [shippingSetting, catalogResults] = await Promise.all([
+    const [shippingSetting, featuredSetting, catalogResults] = await Promise.all([
       db.from("store_settings").select("value").eq("key", "free_shipping_threshold").maybeSingle(),
+      db.from("store_settings").select("value").eq("key", "featured_product").maybeSingle(),
       Promise.all([
         db.from("whatsapp_products").select("*"),
         db.from("perfumes").select("*"),
@@ -1352,8 +1347,13 @@ async function start() {
     const sharedProductId = new URLSearchParams(window.location.search).get("product");
     if (sharedProductId && items.some(item => String(item.id) === sharedProductId)) details(sharedProductId);
 
-    // Render the catalog immediately; the featured-product setting loads independently.
-    renderFeaturedProduct();
+    // The featured-product setting was fetched in parallel with catalog data.
+    // Render its image immediately, without an extra database round trip.
+    if (featuredSetting.error) {
+      console.warn("Featured product setting could not be loaded:", featuredSetting.error);
+    } else {
+      renderFeaturedProduct(featuredSetting.data?.value);
+    }
 
     grid.innerHTML="";
 
