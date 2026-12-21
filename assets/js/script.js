@@ -102,8 +102,11 @@ function load(key) {
 }
 
 function save() {
-  localStorage.setItem(CART_KEY, JSON.stringify(cart));
-  localStorage.setItem(FAV_KEY, JSON.stringify(favorites));
+  // Storage may be unavailable in private browsing or under strict browser privacy settings.
+  try {
+    localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    localStorage.setItem(FAV_KEY, JSON.stringify(favorites));
+  } catch (_) {}
 }
 
 function esc(v) {
