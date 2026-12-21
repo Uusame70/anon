@@ -1262,6 +1262,30 @@ async function start() {
     // Ayarları ve katalog verilerini aynı anda iste; ilk açılışta seri beklemeyi önle.
     // Fetch the featured-product setting and its image independently from the full catalog.
     // This lets the browser start the LCP image request while the remaining catalog queries continue.
+    // Reuse the last featured-product preview immediately on repeat visits.
+    // Fresh database data below always replaces this temporary cached content.
+    const featuredSection = $("#mayarFeatured");
+    const featuredImage = $("#mayarFeaturedImage");
+    const featuredName = $("#mayarFeaturedName");
+    const featuredDesc = $("#mayarFeaturedDesc");
+    const featuredPrice = $("#mayarFeaturedPrice");
+    const featuredAddButton = $("#mayarFeaturedAdd");
+    try {
+      const cached = JSON.parse(localStorage.getItem("mayarFeaturedPreviewV1") || "null");
+      if (cached && cached.imageUrl && featuredSection && featuredImage) {
+        featuredImage.loading = "eager";
+        featuredImage.fetchPriority = "high";
+        featuredImage.decoding = "async";
+        featuredImage.src = cached.imageUrl;
+        featuredImage.alt = cached.name || "MAYAR KOZMETIK";
+        if (featuredName) featuredName.textContent = cached.name || "";
+        if (featuredDesc) featuredDesc.textContent = cached.description || "منتج مختار بعناية من MAYAR KOZMETIK";
+        if (featuredPrice) featuredPrice.textContent = cached.priceText || "";
+        if (featuredAddButton) featuredAddButton.disabled = true;
+        featuredSection.hidden = false;
+      }
+    } catch (_) {}
+
     const featuredSettingPromise = db
       .from("store_settings")
       .select("value")
@@ -1272,7 +1296,12 @@ async function start() {
       if (result.error) return result;
 
       const setting = result.data?.value;
-      if (!setting?.id || !["cosmetics", "perfumes"].includes(setting.type)) return result;
+      if (!setting?.id || !["cosmetics", "perfumes"].includes(setting.type)) {
+        const section = $("#mayarFeatured");
+        if (section) section.hidden = true;
+        try { localStorage.removeItem("mayarFeaturedPreviewV1"); } catch (_) {}
+        return result;
+      }
 
       const table = setting.type === "cosmetics" ? "whatsapp_products" : "perfumes";
       const { data: featuredRow, error } = await db
@@ -1295,8 +1324,20 @@ async function start() {
         image.loading = "eager";
         image.fetchPriority = "high";
         image.decoding = "async";
-        image.alt = featuredRow.name_ar || featuredRow.name || "MAYAR KOZMETIK";
+        const previewName = featuredRow.name_ar || featuredRow.name || "MAYAR KOZMETIK";
+        const previewDescription = featuredRow.description_ar || featuredRow.description || "منتج مختار بعناية من MAYAR KOZMETIK";
+        image.alt = previewName;
         image.src = imageUrl;
+        const preview = {
+          imageUrl,
+          name: previewName,
+          description: previewDescription,
+          priceText: featuredRow.price != null ? money(featuredRow.price) : ""
+        };
+        try { localStorage.setItem("mayarFeaturedPreviewV1", JSON.stringify(preview)); } catch (_) {}
+        if (featuredName) featuredName.textContent = previewName;
+        if (featuredDesc) featuredDesc.textContent = previewDescription;
+        if (featuredPrice && preview.priceText) featuredPrice.textContent = preview.priceText;
         if (addButton) addButton.disabled = true;
         section.hidden = false;
       }
