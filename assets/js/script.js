@@ -800,9 +800,14 @@ async function start() {
       db.from("perfume_prices").select("*")
     ]);
 
-    for (const result of [c,p,z,i,pr]) {
-      if (result.error) throw result.error;
-    }
+    // Product catalogs must remain available even if optional perfume pricing
+    // tables are temporarily missing or blocked by database permissions.
+    if (c.error) throw c.error;
+    if (p.error) throw p.error;
+
+    if (z.error) console.warn("Perfume sizes unavailable; using product fallback:", z.error);
+    if (i.error) console.warn("Perfume intensities unavailable; using product fallback:", i.error);
+    if (pr.error) console.warn("Perfume prices unavailable; showing request prices:", pr.error);
 
     const cosmetics = (c.data||[])
       .filter(x=>x.active!==false)
@@ -815,9 +820,9 @@ async function start() {
         description:x.description_ar||x.description||""
       }));
 
-    perfumeSizes=z.data||[];
-    perfumeIntensities=i.data||[];
-    perfumePriceRows=pr.data||[];
+    perfumeSizes=z.error?[]:(z.data||[]);
+    perfumeIntensities=i.error?[]:(i.data||[]);
+    perfumePriceRows=pr.error?[]:(pr.data||[]);
     const defaultSize=perfumeSizes.find(x => String(x.label).replace(/\s/g,"").toLowerCase()==="100ml") || perfumeSizes[0];
     const defaultIntensity=perfumeIntensities[0];
 
