@@ -362,7 +362,11 @@ function details(id) {
   if (!p) return;
 
   const isPerfume = id.startsWith("p-");
-  const availableSizes = perfumeSizes.filter(x => x.active !== false);
+  const availableSizes = perfumeSizes.filter(x => x.active !== false).sort((a,b) => {
+    const a100=String(a.label||"").replace(/\s/g,"").toLowerCase()==="100ml";
+    const b100=String(b.label||"").replace(/\s/g,"").toLowerCase()==="100ml";
+    return Number(b100)-Number(a100) || (Number(a.sort_order)||0)-(Number(b.sort_order)||0);
+  });
   const availableIntensities = perfumeIntensities.filter(x => x.active !== false);
   const firstSize = availableSizes[0];
   const firstIntensity = availableIntensities[0];
