@@ -16,6 +16,9 @@ let favorites = load(FAV_KEY);
 let activeCategory = "all";
 let activeSearch = "";
 let db = null;
+let perfumeSizes = [];
+let perfumeIntensities = [];
+let perfumePriceRows = [];
 
 const $ = (s, r = document) => r.querySelector(s);
 const money = n => n == null || n === ""
@@ -305,13 +308,36 @@ function updateCounts() {
   updateOrderBar();
 }
 
-function add(id) {
-  if (!getItem(id)) return;
+function priceFor(perfumeId, sizeId, intensityId) {
+  const row = perfumePriceRows.find(x =>
+    String(x.perfume_id) === String(perfumeId) &&
+    String(x.size_id) === String(sizeId) &&
+    String(x.intensity_id) === String(intensityId)
+  );
+  return row ? Number(row.price) : null;
+}
 
-  const found = cart.find(x => x.id === id);
+function add(id, sizeId = null, intensityId = null) {
+  const product = getItem(id);
+  if (!product) return;
 
-  if (found) found.qty++;
-  else cart.push({id,qty:1});
+  if (id.startsWith("p-")) {
+    if (!sizeId || !intensityId) { details(id); return; }
+    const size = perfumeSizes.find(x => String(x.id) === String(sizeId));
+    const intensity = perfumeIntensities.find(x => String(x.id) === String(intensityId));
+    const price = priceFor(id.slice(2), sizeId, intensityId);
+    if (price == null) { toast("هذا الحجم والتركيز غير متوفرين لهذا العطر حالياً"); return; }
+    const key = id + "::" + sizeId + "::" + intensityId;
+    const found = cart.find(x => x.key === key);
+    if (found) found.qty++;
+    else cart.push({id, key, sizeId:String(sizeId), intensityId:String(intensityId),
+      sizeLabel:size?.label || "", intensityLabel:intensity?.name || intensity?.label || "",
+      price, qty:1});
+  } else {
+    const found = cart.find(x => x.id === id && !x.key);
+    if (found) found.qty++;
+    else cart.push({id,qty:1});
+  }
 
   save();
   updateCounts();
@@ -335,28 +361,56 @@ function details(id) {
   const p = getItem(id);
   if (!p) return;
 
+  const isPerfume = id.startsWith("p-");
+  const availableSizes = perfumeSizes.filter(x => x.active !== false);
+  const availableIntensities = perfumeIntensities.filter(x => x.active !== false);
+  const firstSize = availableSizes[0];
+  const firstIntensity = availableIntensities[0];
+  const initialPrice = isPerfume && firstSize && firstIntensity
+    ? priceFor(id.slice(2), firstSize.id, firstIntensity.id) : p.price;
+
   layer(`<div class="mayar-detail">
     <img src="${esc(imgUrl(p.image))}" alt="${esc(p.name)}" onerror="this.style.visibility='hidden'">
     <div><p>${esc(categoryLabels(p.category).join("، "))}</p><h2>${esc(p.name)}</h2>
     ${p.description ? `<p>${esc(p.description)}</p>` : ""}
-    <div class="mayar-price">${money(p.price)}</div>
+    ${isPerfume ? `
+      <label style="display:block;margin:12px 0 5px;font-weight:700">حجم العبوة</label>
+      <select id="mayarSizeSelect" style="width:100%;padding:11px;border:1px solid #ddd;border-radius:8px">
+        ${availableSizes.map(x => `<option value="${esc(x.id)}">${esc(x.label)}</option>`).join("")}
+      </select>
+      <label style="display:block;margin:12px 0 5px;font-weight:700">تركيز العطر</label>
+      <select id="mayarIntensitySelect" style="width:100%;padding:11px;border:1px solid #ddd;border-radius:8px">
+        ${availableIntensities.map(x => `<option value="${esc(x.id)}">${esc(x.name || x.label)}</option>`).join("")}
+      </select>
+    ` : ""}
+    <div class="mayar-price" id="mayarDetailPrice">${money(initialPrice)}</div>
     <div class="mayar-actions">
       <button class="mayar-add" data-do="add" data-id="${esc(id)}">أضف إلى السلة</button>
       <button class="mayar-fav" data-do="fav" data-id="${esc(id)}">♡ المفضلة</button>
     </div></div></div>`);
+
+  if (isPerfume) {
+    const refreshPrice = () => {
+      const sizeId = $("#mayarSizeSelect")?.value;
+      const intensityId = $("#mayarIntensitySelect")?.value;
+      $("#mayarDetailPrice").textContent = money(priceFor(id.slice(2), sizeId, intensityId));
+    };
+    $("#mayarSizeSelect")?.addEventListener("change", refreshPrice);
+    $("#mayarIntensitySelect")?.addEventListener("change", refreshPrice);
+  }
 }
 
 function showCart() {
   const rows = cart.map(x => ({...x,p:getItem(x.id)})).filter(x => x.p);
-  const total = rows.reduce((s,x) => s + (Number(x.p.price)||0)*x.qty,0);
+  const total = rows.reduce((s,x) => s + (Number(x.price ?? x.p.price)||0)*x.qty,0);
 
   layer(`<h2>سلة التسوق</h2>
     ${rows.length ? rows.map(x => `<div class="mayar-row">
       <img src="${esc(imgUrl(x.p.image))}" onerror="this.style.visibility='hidden'" alt="">
-      <div><b>${esc(x.p.name)}</b><div>${money(x.p.price)}</div>
-      <button data-do="minus" data-id="${esc(x.id)}">−</button> ${x.qty}
-      <button data-do="plus" data-id="${esc(x.id)}">+</button></div>
-      <button data-do="remove" data-id="${esc(x.id)}">حذف</button>
+      <div><b>${esc(x.p.name)}</b><div>${x.sizeLabel ? esc(x.sizeLabel) + " · " + esc(x.intensityLabel) + " · " : ""}${money(x.price ?? x.p.price)}</div>
+      <button data-do="minus" data-key="${esc(x.key || x.id)}">−</button> ${x.qty}
+      <button data-do="plus" data-key="${esc(x.key || x.id)}">+</button></div>
+      <button data-do="remove" data-key="${esc(x.key || x.id)}">حذف</button>
     </div>`).join("") : `<div class="mayar-empty">سلتك فارغة حالياً</div>`}
     <div class="mayar-total">المجموع: ${money(total)}</div>
     <p style="font-size:12px;color:#817780">يتم حفظ السلة على هذا الجهاز.</p>`);
@@ -517,7 +571,7 @@ async function renderFeaturedProduct() {
 function cartTotal() {
   return cart.reduce((sum,row) => {
     const p = getItem(row.id);
-    return sum + (p ? (Number(p.price)||0)*row.qty : 0);
+    return sum + (p ? (Number(row.price ?? p.price)||0)*row.qty : 0);
   },0);
 }
 
@@ -570,8 +624,10 @@ async function sendWhatsAppOrder() {
       product_id:x.id,
       name:x.p.name,
       quantity:x.qty,
-      unit_price:Number(x.p.price)||0,
-      line_total:(Number(x.p.price)||0)*x.qty
+      size:x.sizeLabel || null,
+      intensity:x.intensityLabel || null,
+      unit_price:Number(x.price ?? x.p.price)||0,
+      line_total:(Number(x.price ?? x.p.price)||0)*x.qty
     }));
 
     const {data,error} = await db.rpc("create_store_order",{
@@ -592,8 +648,9 @@ async function sendWhatsAppOrder() {
       "",
       ...rows.flatMap(x => [
         "• " + x.p.name,
-        "  " + money(x.p.price) + " × " + x.qty + " = " +
-          money((Number(x.p.price)||0)*x.qty),
+        "  " + (x.sizeLabel ? x.sizeLabel + " / " + x.intensityLabel + " · " : "") +
+          money(x.price ?? x.p.price) + " × " + x.qty + " = " +
+          money((Number(x.price ?? x.p.price)||0)*x.qty),
         ""
       ]),
       "الإجمالي: " + money(total)
@@ -633,7 +690,12 @@ function bind() {
       const id = button.dataset.id;
       const action = button.dataset.do;
 
-      if (action === "add") add(id);
+      if (action === "add") {
+        if (id.startsWith("p-")) {
+          add(id, $("#mayarSizeSelect")?.value, $("#mayarIntensitySelect")?.value);
+          if ($("#mayarSizeSelect")) close();
+        } else add(id);
+      }
 
       if (action === "fav") {
         fav(id);
@@ -645,13 +707,14 @@ function bind() {
       if (action === "details") details(id);
 
       if (action === "plus" || action === "minus") {
-        const row = cart.find(x => x.id === id);
+        const key = button.dataset.key || id;
+        const row = cart.find(x => (x.key || x.id) === key);
 
         if (row) {
           row.qty += action === "plus" ? 1 : -1;
 
           if (row.qty <= 0)
-            cart = cart.filter(x => x.id !== id);
+            cart = cart.filter(x => (x.key || x.id) !== key);
 
           save();
           updateCounts();
@@ -660,7 +723,8 @@ function bind() {
       }
 
       if (action === "remove") {
-        cart = cart.filter(x => x.id !== id);
+        const key = button.dataset.key || id;
+        cart = cart.filter(x => (x.key || x.id) !== key);
         save();
         updateCounts();
         showCart();
@@ -720,15 +784,15 @@ async function start() {
   db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
   try {
-    const [c,p,i,b,pr] = await Promise.all([
+    const [c,p,z,i,pr] = await Promise.all([
       db.from("whatsapp_products").select("*"),
       db.from("perfumes").select("*"),
+      db.from("perfume_sizes").select("id,label,active,sort_order").eq("active",true).order("sort_order"),
       db.from("perfume_intensities").select("*").eq("active",true).order("sort_order"),
-      db.from("perfume_bottles").select("*").eq("active",true).eq("size_id",2).order("sort_order"),
-      db.from("perfume_prices").select("*").eq("size_id",2)
+      db.from("perfume_prices").select("*")
     ]);
 
-    for (const result of [c,p,i,b,pr]) {
+    for (const result of [c,p,z,i,pr]) {
       if (result.error) throw result.error;
     }
 
@@ -743,28 +807,23 @@ async function start() {
         description:x.description_ar||x.description||""
       }));
 
-    const intensities=i.data||[];
-    const bottles=b.data||[];
-    const prices=pr.data||[];
-    const defaultIntensity=intensities[0];
-    const defaultBottle=bottles[bottles.length-1];
+    perfumeSizes=z.data||[];
+    perfumeIntensities=i.data||[];
+    perfumePriceRows=pr.data||[];
+    const defaultSize=perfumeSizes.find(x => String(x.label).replace(/\\s/g,"").toLowerCase()==="100ml") || perfumeSizes[0];
+    const defaultIntensity=perfumeIntensities[0];
 
     const perfumes=(p.data||[])
       .filter(x=>x.active!==false)
       .map(x=>{
-        const row=defaultIntensity&&prices.find(y=>
-          String(y.perfume_id)===String(x.id)&&
-          String(y.intensity_id)===String(defaultIntensity.id)
-        );
+        const row=defaultSize&&defaultIntensity&&priceFor(x.id,defaultSize.id,defaultIntensity.id);
 
         return {
           id:"p-"+x.id,
           name:x.name_ar||x.name||"عطر",
           image:x.image_url||x.img,
           category:"العطور",
-          price:row
-            ? Number(row.price||0)+Number(defaultBottle?.price_diff||0)
-            : null,
+          price:row == null ? null : Number(row),
           description:x.description_ar||x.description||""
         };
       });
