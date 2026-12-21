@@ -201,7 +201,27 @@ table{min-width:650px}
 <section class="modal price-manager">
  <div class="modal-head"><h2>إدارة أسعار العطور</h2><button id="closePriceModal" class="btn light">✕</button></div>
  <div class="modal-body">
-  <p class="hint" style="margin-top:0">حدّد العطر والتركيز وحجم العبوة ثم أدخل السعر. التعديلات تُحفظ في جدول perfume_prices.</p>
+  <p class="hint" style="margin-top:0">أضف أحجام العبوات وأخفِ أو أظهر كل حجم، ثم حدّد سعراً افتراضياً لجميع العطور مع إمكانية تعديل سعر كل عطر منفرداً.</p>
+  <section style="border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0 16px">
+   <h3 style="margin:0 0 10px;font-size:16px">إدارة أحجام العبوات</h3>
+   <div class="price-toolbar">
+    <input id="newSizeLabel" type="text" maxlength="40" placeholder="مثال: 30 ML">
+    <button id="addSizeBtn" class="btn gold">＋ إضافة حجم</button>
+   </div>
+   <div id="sizeRows" class="price-list"><div class="price-empty">جارٍ تحميل الأحجام…</div></div>
+  </section>
+  <section style="border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0 16px">
+   <h3 style="margin:0 0 10px;font-size:16px">تحديد سعر لجميع العطور</h3>
+   <div class="price-toolbar">
+    <select id="bulkIntensity" aria-label="التركيز للتسعير الجماعي"><option value="">اختر التركيز</option></select>
+    <select id="bulkSize" aria-label="الحجم للتسعير الجماعي"><option value="">اختر الحجم</option></select>
+    <input id="bulkPriceValue" type="number" min="0" step="0.01" placeholder="السعر بالليرة">
+    <label class="checkline" style="margin:0"><input id="bulkOverwrite" type="checkbox"> استبدال الأسعار الموجودة</label>
+    <button id="applyBulkPriceBtn" class="btn gold">تطبيق على جميع العطور</button>
+   </div>
+   <div class="hint">عند ترك خيار الاستبدال غير محدد، سيتم إنشاء السعر للعطور التي لا تملك سعراً لهذا الحجم والتركيز فقط.</div>
+  </section>
+  <h3 style="margin:0 0 10px;font-size:16px">تعديل أسعار كل عطر بشكل منفصل</h3>
   <div class="price-toolbar">
    <select id="newPricePerfume" aria-label="العطر"><option value="">اختر العطر</option></select>
    <select id="newPriceIntensity" aria-label="التركيز"><option value="">اختر التركيز</option></select>
@@ -671,7 +691,64 @@ async function loadPriceManager(){
  fillPriceSelect($('newPricePerfume'),pricePerfumes,'اختر العطر');
  fillPriceSelect($('newPriceIntensity'),priceIntensities,'اختر التركيز');
  fillPriceSelect($('newPriceSize'),priceSizes,'اختر حجم العبوة');
+ fillPriceSelect($('bulkIntensity'),priceIntensities,'اختر التركيز');
+ fillPriceSelect($('bulkSize'),priceSizes,'اختر الحجم');
+ renderSizeRows();
  renderPriceRows();
+}
+function renderSizeRows(){
+ const host=$('sizeRows');host.innerHTML='';
+ if(!priceSizes.length){host.innerHTML='<div class="price-empty">لا توجد أحجام مسجلة بعد.</div>';return;}
+ priceSizes.forEach(size=>{
+  const row=document.createElement('div');row.className='price-row';row.style.gridTemplateColumns='1fr auto auto';
+  const label=document.createElement('strong');label.textContent=size.label||('ID '+size.id);
+  const status=document.createElement('span');status.className='pill'+(size.active===false?' off':'');status.textContent=size.active===false?'مخفي':'ظاهر';
+  const toggle=document.createElement('button');toggle.className='btn '+(size.active===false?'gold':'light');toggle.textContent=size.active===false?'إظهار':'إخفاء';
+  toggle.onclick=async()=>{
+   toggle.disabled=true;
+   const {error}=await client.from('perfume_sizes').update({active:size.active===false,updated_at:new Date().toISOString()}).eq('id',size.id);
+   if(error){toggle.disabled=false;$('priceManagerError').textContent='تعذّر تغيير حالة الحجم: '+error.message;return;}
+   toast(size.active===false?'تم إظهار الحجم.':'تم إخفاء الحجم.');await loadPriceManager();
+  };
+  row.append(label,status,toggle);host.append(row);
+ });
+}
+async function addPerfumeSize(){
+ const label=$('newSizeLabel').value.trim();
+ if(!label){$('priceManagerError').textContent='اكتب اسم الحجم أولاً.';return;}
+ if(priceSizes.some(x=>(x.label||'').trim().toLowerCase()===label.toLowerCase())){$('priceManagerError').textContent='هذا الحجم موجود بالفعل.';return;}
+ const sort_order=priceSizes.reduce((m,x)=>Math.max(m,Number(x.sort_order)||0),0)+1;
+ $('addSizeBtn').disabled=true;
+ const {error}=await client.from('perfume_sizes').insert({label,active:true,sort_order});
+ $('addSizeBtn').disabled=false;
+ if(error){$('priceManagerError').textContent='تعذّرت إضافة الحجم: '+error.message;return;}
+ $('newSizeLabel').value='';toast('تمت إضافة الحجم.');await loadPriceManager();
+}
+async function applyBulkPrice(){
+ const intensity_id=$('bulkIntensity').value,size_id=$('bulkSize').value,price=$('bulkPriceValue').value;
+ if(!intensity_id||!size_id||price===''){ $('priceManagerError').textContent='اختر التركيز والحجم وأدخل السعر.';return; }
+ if(!pricePerfumes.length){$('priceManagerError').textContent='لا توجد عطور لتطبيق السعر عليها.';return;}
+ const overwrite=$('bulkOverwrite').checked;
+ const btn=$('applyBulkPriceBtn');btn.disabled=true;btn.textContent='جارٍ التطبيق…';$('priceManagerError').textContent='';
+ const existing=priceRecords.filter(x=>String(x.intensity_id)===String(intensity_id)&&String(x.size_id)===String(size_id));
+ const byPerfume=new Map(existing.map(x=>[String(x.perfume_id),x]));
+ let changed=0,skipped=0,failed=[];
+ for(const perfume of pricePerfumes){
+  const rec=byPerfume.get(String(perfume.id));
+  let result;
+  if(rec){
+   if(!overwrite){skipped++;continue;}
+   result=await client.from('perfume_prices').update({price:Number(price),updated_at:new Date().toISOString()}).eq('id',rec.id);
+  }else{
+   result=await client.from('perfume_prices').insert({perfume_id:perfume.id,intensity_id:Number(intensity_id),size_id:Number(size_id),price:Number(price)});
+  }
+  if(result.error)failed.push((perfume.name||perfume.id)+': '+result.error.message);else changed++;
+ }
+ btn.disabled=false;btn.textContent='تطبيق على جميع العطور';
+ await loadPriceManager();
+ if(failed.length){$('priceManagerError').textContent='تم تحديث '+changed+' عطر، وتعذّر تحديث '+failed.length+': '+failed.slice(0,3).join(' | ');return;}
+ $('bulkPriceValue').value='';
+ toast('تم تطبيق السعر على '+changed+' عطر'+(skipped?'، وتُرك '+skipped+' سعر موجود دون تغيير':'')+'.');
 }
 function renderPriceRows(){
  const host=$('priceRows');host.innerHTML='';
@@ -742,6 +819,8 @@ $('closePriceModal').onclick=closePriceManager;
 $('donePricesBtn').onclick=closePriceManager;
 $('refreshPricesBtn').onclick=loadPriceManager;
 $('addPriceBtn').onclick=addPriceRecord;
+$('addSizeBtn').onclick=addPerfumeSize;
+$('applyBulkPriceBtn').onclick=applyBulkPrice;
 $('priceModalBack').addEventListener('click',e=>{if(e.target===$('priceModalBack'))closePriceManager();});
 $('productForm').onsubmit=saveProduct;
 $('closeModal').onclick=closeEditor;
