@@ -249,6 +249,9 @@ function styles() {
   style.id = "mayarStyles";
 
   style.textContent = `
+    /* Prevent the default blue tap flash on phones and tablets. */
+    *,*::before,*::after{-webkit-tap-highlight-color:transparent}
+    button,a,input,select,textarea,[role="button"]{-webkit-tap-highlight-color:transparent}
     html,body{direction:rtl;text-align:right}
     .product-minimal,.notification-toast,.header-top,.desktop-navigation-menu,
     main>.banner,main>.category,.product-container .sidebar{display:none!important}
