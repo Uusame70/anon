@@ -277,6 +277,10 @@ function styles() {
     .mayar-category-name{font-size:13px}
     .mayar-filter-toolbar{margin:0 0 10px;padding:8px 10px;background:#fffaf5;border:1px solid #eadbc5;border-radius:10px;direction:rtl}
     .mayar-filter-heading{font-size:12px;font-weight:800;color:#4a1729;margin-bottom:5px}
+    .mayar-filter-search{width:100%;margin:0 0 9px}
+    .mayar-filter-search .header-search-container{display:block!important;position:relative;width:100%;max-width:none;margin:0}
+    .mayar-filter-search .search-field{display:block;width:100%;height:42px;box-sizing:border-box;border:1px solid #ddcbb0;border-radius:9px;background:#fff;padding:8px 44px 8px 12px;color:#4a1729;font:inherit;font-size:14px}
+    .mayar-filter-search .search-btn{top:50%;right:3px;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:7px;background:#f4eadb;color:#4a1729}
     .mayar-filter-fields{display:grid;grid-template-columns:minmax(130px,1.5fr) repeat(2,minmax(80px,1fr)) auto;gap:6px;align-items:end}
     .mayar-filter-fields label{display:flex;flex-direction:column;gap:2px;min-width:0;color:#755b60;font-size:10px;font-weight:700}
     .mayar-filter-fields input,.mayar-filter-fields select{width:100%;min-width:0;height:32px;padding:4px 7px;border:1px solid #ddcbb0;border-radius:7px;background:#fff;color:#4a1729;font:inherit;font-size:11px}
@@ -485,8 +489,11 @@ function renderFilterToolbar(grid) {
   const toolbar = document.createElement("section");
   toolbar.id = "mayarFilterToolbar";
   toolbar.className = "mayar-filter-toolbar";
-  toolbar.innerHTML = '<div class="mayar-filter-heading">ابحث وحدد ما يناسبك</div><div class="mayar-filter-fields"><label class="mayar-filter-sort"><span>ترتيب المنتجات</span><select id="mayarSort"><option value="default">الترتيب الافتراضي</option><option value="price-asc">السعر: من الأقل للأعلى</option><option value="price-desc">السعر: من الأعلى للأقل</option><option value="name">الاسم: أ–ي</option></select></label><label><span>السعر من (₺)</span><input id="mayarMinPrice" type="number" min="0" inputmode="numeric" placeholder="الأقل"></label><label><span>السعر إلى (₺)</span><input id="mayarMaxPrice" type="number" min="0" inputmode="numeric" placeholder="الأعلى"></label><button type="button" id="mayarClearFilters">مسح الفلاتر</button></div>';
+  toolbar.innerHTML = '<div class="mayar-filter-heading">ابحث وحدد ما يناسبك</div><div class="mayar-filter-search"></div><div class="mayar-filter-fields"><label class="mayar-filter-sort"><span>ترتيب المنتجات</span><select id="mayarSort"><option value="default">الترتيب الافتراضي</option><option value="price-asc">السعر: من الأقل للأعلى</option><option value="price-desc">السعر: من الأعلى للأقل</option><option value="name">الاسم: أ–ي</option></select></label><label><span>السعر من (₺)</span><input id="mayarMinPrice" type="number" min="0" inputmode="numeric" placeholder="الأقل"></label><label><span>السعر إلى (₺)</span><input id="mayarMaxPrice" type="number" min="0" inputmode="numeric" placeholder="الأعلى"></label><button type="button" id="mayarClearFilters">مسح الفلاتر</button></div>';
   grid.parentElement.insertBefore(toolbar, grid);
+  const headerSearch = $(".header-search-container");
+  const searchSlot = toolbar.querySelector(".mayar-filter-search");
+  if (headerSearch && searchSlot) searchSlot.append(headerSearch);
   $("#mayarSort").value = sortMode;
   toolbar.addEventListener("input", event => {
     if (event.target.id === "mayarMinPrice") minPriceFilter = event.target.value;
