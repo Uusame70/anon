@@ -814,7 +814,7 @@ async function start() {
     perfumeSizes=z.data||[];
     perfumeIntensities=i.data||[];
     perfumePriceRows=pr.data||[];
-    const defaultSize=perfumeSizes.find(x => String(x.label).replace(/\\s/g,"").toLowerCase()==="100ml") || perfumeSizes[0];
+    const defaultSize=perfumeSizes.find(x => String(x.label).replace(/\s/g,"").toLowerCase()==="100ml") || perfumeSizes[0];
     const defaultIntensity=perfumeIntensities[0];
 
     const perfumes=(p.data||[])
