@@ -38,3 +38,21 @@ with check (exists (select 1 from public.admin_users a where a.user_id = auth.ui
 -- IMPORTANT:
 -- Keep any existing public SELECT policies so the storefront can still display products.
 -- Do NOT put a service_role key in admin.html or any browser code.
+
+-- Perfume size and price management
+alter table public.perfume_sizes enable row level security;
+alter table public.perfume_prices enable row level security;
+
+drop policy if exists "Admin full access perfume_sizes" on public.perfume_sizes;
+create policy "Admin full access perfume_sizes"
+on public.perfume_sizes for all to authenticated
+using (exists (select 1 from public.admin_users a where a.user_id = auth.uid()))
+with check (exists (select 1 from public.admin_users a where a.user_id = auth.uid()));
+
+drop policy if exists "Admin full access perfume_prices" on public.perfume_prices;
+create policy "Admin full access perfume_prices"
+on public.perfume_prices for all to authenticated
+using (exists (select 1 from public.admin_users a where a.user_id = auth.uid()))
+with check (exists (select 1 from public.admin_users a where a.user_id = auth.uid()));
+
+-- Keep public SELECT policies for storefront access if they already exist.
