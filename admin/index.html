@@ -138,17 +138,18 @@ table{min-width:650px}
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="priceManagerBtn" class="btn light">إدارة أسعار العطور</button><button id="addBtn" class="btn gold">＋ إضافة منتج جديد</button></div>
 </div>
 
-<div class="stats">
+<div class="stats" id="stats">
 <div class="stat"><small>منتجات التجميل</small><strong id="cosmeticCount">—</strong></div>
 <div class="stat"><small>العطور</small><strong id="perfumeCount">—</strong></div>
 <div class="stat"><small>إجمالي المنتجات</small><strong id="totalCount">—</strong></div>
 </div>
 
-<section class="panel">
+<section class="panel" id="productPanel">
 <div class="toolbar">
 <div class="tabs">
 <button class="tab active" data-kind="cosmetics">مستحضرات التجميل</button>
 <button class="tab" data-kind="perfumes">عطر</button>
+<button class="tab" data-kind="bottles">العبوات والأحجام</button>
 </div>
 <div class="tools"><input id="search" class="search" placeholder="ابحث عن منتج…"></div>
 </div>
@@ -159,6 +160,18 @@ table{min-width:650px}
 </table>
 </div>
 <div id="loadError" class="error" style="padding:0 16px 16px"></div>
+</section>
+
+<section class="panel hidden" id="bottlePanel" style="margin-top:18px">
+ <div class="toolbar"><div><strong>إدارة العبوات والأحجام</strong><div class="hint">أضف أحجام عبوات العطور، مثل 30 ML و50 ML و100 ML، وتحكّم بظهورها في المتجر.</div></div></div>
+ <div style="padding:16px">
+  <div class="price-toolbar">
+   <input id="mainNewSizeLabel" type="text" maxlength="40" placeholder="اسم الحجم — مثال: 30 ML">
+   <button id="mainAddSizeBtn" class="btn gold">＋ إضافة حجم جديد</button>
+  </div>
+  <div id="mainSizeError" class="error"></div>
+  <div id="mainSizeRows" class="price-list"><div class="price-empty">جارٍ تحميل الأحجام…</div></div>
+ </div>
 </section>
 
 <div class="notice"><b>المنتج المميّز:</b> اضغط على تعديل بجانب المنتج، ثم فعّل خيار عرضه كمنتج مميّز في الصفحة الرئيسية.</div>
@@ -447,6 +460,10 @@ return !!(featuredSetting&&featuredSetting.type===kind&&String(featuredSetting.i
 function switchKind(k){
 kind=k;
 document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.kind===k));
+$('productPanel').classList.toggle('hidden',k==='bottles');
+$('bottlePanel').classList.toggle('hidden',k!=='bottles');
+$('stats').classList.toggle('hidden',k==='bottles');
+if(k==='bottles'){loadMainBottleSizes();return;}
 $('addBtn').textContent=k==='cosmetics'?'＋ إضافة منتج تجميل':'＋ إضافة عطر';
 $('categoryWrap').classList.toggle('hidden',k==='perfumes');
 $('originalWrap').classList.toggle('hidden',k==='perfumes');
@@ -670,6 +687,45 @@ await loadAll();
 }
 
 
+
+let mainBottleSizes=[];
+async function loadMainBottleSizes(){
+ $('mainSizeError').textContent='';
+ $('mainSizeRows').innerHTML='<div class="price-empty">جارٍ تحميل الأحجام…</div>';
+ const {data,error}=await client.from('perfume_sizes').select('id,label,active,sort_order').order('sort_order');
+ if(error){$('mainSizeRows').innerHTML='<div class="price-empty">تعذّر تحميل الأحجام.</div>';$('mainSizeError').textContent=error.message;return;}
+ mainBottleSizes=data||[];
+ renderMainBottleSizes();
+}
+function renderMainBottleSizes(){
+ const host=$('mainSizeRows');host.innerHTML='';
+ if(!mainBottleSizes.length){host.innerHTML='<div class="price-empty">لا توجد أحجام بعد. أضف أول حجم من الأعلى.</div>';return;}
+ mainBottleSizes.forEach(size=>{
+  const row=document.createElement('div');row.className='price-row';row.style.gridTemplateColumns='1fr auto auto';
+  const label=document.createElement('strong');label.textContent=size.label||('ID '+size.id);
+  const status=document.createElement('span');status.className='pill'+(size.active===false?' off':'');status.textContent=size.active===false?'مخفي':'ظاهر في المتجر';
+  const toggle=document.createElement('button');toggle.className='btn '+(size.active===false?'gold':'light');toggle.textContent=size.active===false?'إظهار':'إخفاء';
+  toggle.onclick=async()=>{
+   toggle.disabled=true;
+   const {error}=await client.from('perfume_sizes').update({active:size.active===false}).eq('id',size.id);
+   if(error){toggle.disabled=false;$('mainSizeError').textContent='تعذّر تغيير حالة الحجم: '+error.message;return;}
+   toast(size.active===false?'تم إظهار الحجم.':'تم إخفاء الحجم.');await loadMainBottleSizes();
+  };
+  row.append(label,status,toggle);host.append(row);
+ });
+}
+async function addMainBottleSize(){
+ const label=$('mainNewSizeLabel').value.trim();
+ if(!label){$('mainSizeError').textContent='اكتب اسم الحجم أولاً.';return;}
+ if(mainBottleSizes.some(x=>(x.label||'').trim().toLowerCase()===label.toLowerCase())){$('mainSizeError').textContent='هذا الحجم موجود بالفعل.';return;}
+ const sort_order=mainBottleSizes.reduce((m,x)=>Math.max(m,Number(x.sort_order)||0),0)+1;
+ const btn=$('mainAddSizeBtn');btn.disabled=true;
+ const {error}=await client.from('perfume_sizes').insert({label,active:true,sort_order});
+ btn.disabled=false;
+ if(error){$('mainSizeError').textContent='تعذّرت إضافة الحجم: '+error.message;return;}
+ $('mainNewSizeLabel').value='';toast('تمت إضافة حجم العبوة بنجاح.');await loadMainBottleSizes();
+}
+
 let pricePerfumes=[], priceIntensities=[], priceSizes=[], priceRecords=[];
 const optionLabel=(row)=>row?.name||row?.label||('ID '+row?.id);
 function fillPriceSelect(select, rows, placeholder, selected=''){
@@ -822,6 +878,7 @@ setLogin(true);
 };
 
 $('addBtn').onclick=()=>openEditor();
+$('mainAddSizeBtn').onclick=addMainBottleSize;
 $('priceManagerBtn').onclick=async()=>{$('priceModalBack').classList.remove('hidden');await loadPriceManager();};
 $('closePriceModal').onclick=closePriceManager;
 $('donePricesBtn').onclick=closePriceManager;
