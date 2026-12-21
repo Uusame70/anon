@@ -56,3 +56,21 @@ using (exists (select 1 from public.admin_users a where a.user_id = auth.uid()))
 with check (exists (select 1 from public.admin_users a where a.user_id = auth.uid()));
 
 -- Keep public SELECT policies for storefront access if they already exist.
+
+
+-- Public storefront read access for perfume size and price options.
+-- Admin write access remains controlled by the admin policies above.
+drop policy if exists "Public can read active perfume sizes" on public.perfume_sizes;
+create policy "Public can read active perfume sizes"
+on public.perfume_sizes for select to anon, authenticated
+using (active = true);
+
+drop policy if exists "Public can read perfume prices" on public.perfume_prices;
+create policy "Public can read perfume prices"
+on public.perfume_prices for select to anon, authenticated
+using (true);
+
+drop policy if exists "Public can read active perfume intensities" on public.perfume_intensities;
+create policy "Public can read active perfume intensities"
+on public.perfume_intensities for select to anon, authenticated
+using (active = true);
