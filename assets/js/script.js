@@ -1259,9 +1259,56 @@ async function start() {
 
   try {
     // Ayarları ve katalog verilerini aynı anda iste; ilk açılışta seri beklemeyi önle.
+    // Fetch the featured-product setting and its image independently from the full catalog.
+    // This lets the browser start the LCP image request while the remaining catalog queries continue.
+    const featuredSettingPromise = db
+      .from("store_settings")
+      .select("value")
+      .eq("key", "featured_product")
+      .maybeSingle();
+
+    const featuredPreviewPromise = featuredSettingPromise.then(async (result) => {
+      if (result.error) return result;
+
+      const setting = result.data?.value;
+      if (!setting?.id || !["cosmetics", "perfumes"].includes(setting.type)) return result;
+
+      const table = setting.type === "cosmetics" ? "whatsapp_products" : "perfumes";
+      const { data: featuredRow, error } = await db
+        .from(table)
+        .select("*")
+        .eq("id", setting.id)
+        .maybeSingle();
+
+      if (error || !featuredRow) return result;
+
+      const rawImage = setting.type === "cosmetics"
+        ? featuredRow.img
+        : (featuredRow.image_url || featuredRow.img);
+      const imageUrl = imgUrl(rawImage);
+      const section = $("#mayarFeatured");
+      const image = $("#mayarFeaturedImage");
+      const addButton = $("#mayarFeaturedAdd");
+
+      if (imageUrl && section && image) {
+        image.loading = "eager";
+        image.fetchPriority = "high";
+        image.decoding = "async";
+        image.alt = featuredRow.name_ar || featuredRow.name || "MAYAR KOZMETIK";
+        image.src = imageUrl;
+        if (addButton) addButton.disabled = true;
+        section.hidden = false;
+      }
+
+      return result;
+    }).catch((error) => {
+      console.warn("Featured product preview could not be loaded:", error);
+      return { data: null, error };
+    });
+
     const [shippingSetting, featuredSetting, catalogResults] = await Promise.all([
       db.from("store_settings").select("value").eq("key", "free_shipping_threshold").maybeSingle(),
-      db.from("store_settings").select("value").eq("key", "featured_product").maybeSingle(),
+      featuredPreviewPromise,
       Promise.all([
         db.from("whatsapp_products").select("*"),
         db.from("perfumes").select("*"),
