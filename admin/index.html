@@ -135,7 +135,7 @@ table{min-width:650px}
 <main class="layout">
 <div class="welcome">
 <div><h1>إدارة المنتجات</h1><p>أضف المنتجات أو عدّل بياناتها أو احذفها من المتجر.</p></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="priceManagerBtn" class="btn light">إدارة أسعار العطور</button><button id="addBtn" class="btn gold">＋ إضافة منتج جديد</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="priceManagerBtn" class="btn light">إدارة أشكال العبوات</button><button id="addBtn" class="btn gold">＋ إضافة منتج جديد</button></div>
 </div>
 
 <div class="stats" id="stats">
@@ -149,7 +149,7 @@ table{min-width:650px}
 <div class="tabs">
 <button class="tab active" data-kind="cosmetics">مستحضرات التجميل</button>
 <button class="tab" data-kind="perfumes">عطر</button>
-<button class="tab" data-kind="bottles">العبوات والأحجام</button>
+<button class="tab" data-kind="bottles">إدارة الأحجام</button>
 </div>
 <div class="tools"><input id="search" class="search" placeholder="ابحث عن منتج…"></div>
 </div>
@@ -214,11 +214,11 @@ table{min-width:650px}
 </div>
 <div id="priceModalBack" class="modal-back hidden">
 <section class="modal price-manager">
- <div class="modal-head"><h2>إدارة أسعار العطور</h2><button id="closePriceModal" class="btn light">✕</button></div>
+ <div class="modal-head"><h2>إدارة العبوات وأسعار العطور</h2><button id="closePriceModal" class="btn light">✕</button></div>
  <div class="modal-body">
   <p class="hint" style="margin-top:0">أضف أحجام العبوات وأخفِ أو أظهر كل حجم، ثم حدّد سعراً افتراضياً لجميع العطور مع إمكانية تعديل سعر كل عطر منفرداً.</p>
   <section style="border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0 16px">
-   <h3 style="margin:0 0 10px;font-size:16px">إدارة أحجام العبوات</h3>
+   <h3 style="margin:0 0 10px;font-size:16px">إدارة أحجام العبوات — إضافة، تعديل، إخفاء، حذف</h3>
    <div class="price-toolbar">
     <input id="newSizeLabel" type="text" maxlength="40" placeholder="مثال: 30 ML">
     <button id="addSizeBtn" class="btn gold">＋ إضافة حجم</button>
