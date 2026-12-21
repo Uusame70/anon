@@ -692,8 +692,12 @@ function bind() {
 
       if (action === "add") {
         if (id.startsWith("p-")) {
-          add(id, $("#mayarSizeSelect")?.value, $("#mayarIntensitySelect")?.value);
-          if ($("#mayarSizeSelect")) close();
+          const sizeId=$("#mayarSizeSelect")?.value;
+          const intensityId=$("#mayarIntensitySelect")?.value;
+          if (priceFor(id.slice(2),sizeId,intensityId) != null) {
+            add(id,sizeId,intensityId);
+            close();
+          } else toast("هذا الحجم والتركيز غير متوفرين لهذا العطر حالياً");
         } else add(id);
       }
 
