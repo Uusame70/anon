@@ -785,6 +785,40 @@ function showFav() {
     </div>`).join("") : `<div class="mayar-empty">لا توجد منتجات في المفضلة بعد</div>`}`);
 }
 
+// One shared observer schedules catalog images shortly before they enter the viewport.
+let catalogImageObserver = null;
+
+function observeCatalogImage(img) {
+  if (!img || !img.dataset.src) return;
+
+  if (!("IntersectionObserver" in window)) {
+    img.src = img.dataset.src;
+    delete img.dataset.src;
+    return;
+  }
+
+  if (!catalogImageObserver) {
+    catalogImageObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const target = entry.target;
+        const source = target.dataset.src;
+        if (source) {
+          target.src = source;
+          delete target.dataset.src;
+        }
+        catalogImageObserver.unobserve(target);
+      });
+    }, {
+      root: null,
+      rootMargin: "650px 0px",
+      threshold: 0.01
+    });
+  }
+
+  catalogImageObserver.observe(img);
+}
+
 function makeCard(p, index) {
   const card = document.createElement("div");
   card.className = "showcase";
@@ -806,8 +840,18 @@ function makeCard(p, index) {
   const src = imgUrl(p.image);
   const secondSrc = imgUrl(p.secondImage);
 
-  if (src) image.src = src;
-  else image.style.visibility = "hidden";
+  if (src) {
+    if (index < 2) {
+      image.src = src;
+    } else {
+      // Do not start the request until the card is near the visible area.
+      image.loading = "lazy";
+      image.fetchPriority = "low";
+      image.dataset.src = src;
+    }
+  } else {
+    image.style.visibility = "hidden";
+  }
 
   image.onerror = () => {
     image.onerror = null;
@@ -832,6 +876,10 @@ function makeCard(p, index) {
   } else {
     banner.append(image);
   }
+
+  // The first two cards are already loading; all later cards use viewport-aware loading.
+  if (index >= 2 && src) observeCatalogImage(image);
+
   banner.onclick = () => details(p.id);
 
   const content = document.createElement("div");
