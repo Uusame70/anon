@@ -792,12 +792,20 @@ async function start() {
   db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
   try {
+    const queryWithTimeout = (query, label) => Promise.race([
+      query,
+      new Promise(resolve => setTimeout(
+        () => resolve({data:null,error:new Error(label+" query timed out")}),
+        12000
+      ))
+    ]);
+
     const [c,p,z,i,pr] = await Promise.all([
-      db.from("whatsapp_products").select("*"),
-      db.from("perfumes").select("*"),
-      db.from("perfume_sizes").select("id,label,active,sort_order").eq("active",true).order("sort_order"),
-      db.from("perfume_intensities").select("*").eq("active",true).order("sort_order"),
-      db.from("perfume_prices").select("*")
+      queryWithTimeout(db.from("whatsapp_products").select("*"), "Products"),
+      queryWithTimeout(db.from("perfumes").select("*"), "Perfumes"),
+      queryWithTimeout(db.from("perfume_sizes").select("id,label,active,sort_order").eq("active",true).order("sort_order"), "Perfume sizes"),
+      queryWithTimeout(db.from("perfume_intensities").select("*").eq("active",true).order("sort_order"), "Perfume intensities"),
+      queryWithTimeout(db.from("perfume_prices").select("*"), "Perfume prices")
     ]);
 
     // Product catalogs must remain available even if optional perfume pricing
