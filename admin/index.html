@@ -706,7 +706,7 @@ function renderSizeRows(){
   const toggle=document.createElement('button');toggle.className='btn '+(size.active===false?'gold':'light');toggle.textContent=size.active===false?'إظهار':'إخفاء';
   toggle.onclick=async()=>{
    toggle.disabled=true;
-   const {error}=await client.from('perfume_sizes').update({active:size.active===false,updated_at:new Date().toISOString()}).eq('id',size.id);
+   const {error}=await client.from('perfume_sizes').update({active:size.active===false}).eq('id',size.id);
    if(error){toggle.disabled=false;$('priceManagerError').textContent='تعذّر تغيير حالة الحجم: '+error.message;return;}
    toast(size.active===false?'تم إظهار الحجم.':'تم إخفاء الحجم.');await loadPriceManager();
   };
