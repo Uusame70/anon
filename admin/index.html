@@ -149,7 +149,7 @@ table{min-width:650px}
 <div class="tabs">
 <button class="tab active" data-kind="cosmetics">مستحضرات التجميل</button>
 <button class="tab" data-kind="perfumes">عطر</button>
-<button class="tab" data-kind="bottles">إدارة الأحجام</button>
+<button class="tab" data-kind="bottles">العبوات</button>
 <button class="tab" data-kind="sizes">الأحجام</button>
 </div>
 <div class="tools"><input id="search" class="search" placeholder="ابحث عن منتج…"></div>
@@ -461,9 +461,10 @@ return !!(featuredSetting&&featuredSetting.type===kind&&String(featuredSetting.i
 }
 
 function switchKind(k){
+const selectedTab=k;
 if(k==='sizes')k='bottles';
 kind=k;
-document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.kind===(k==='bottles'?'sizes':k)));
+document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.kind===selectedTab));
 $('productPanel').classList.toggle('hidden',k==='bottles');
 $('bottlePanel').classList.toggle('hidden',k!=='bottles');
 $('stats').classList.toggle('hidden',k==='bottles');
