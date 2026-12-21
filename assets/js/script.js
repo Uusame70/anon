@@ -937,6 +937,7 @@ function renderFeaturedProduct(setting) {
     price.textContent = money(product.price);
 
     addButton.onclick = () => product.type === "perfume" ? details(product.id) : add(product.id);
+    addButton.disabled = false;
 
     section.hidden = false;
 
