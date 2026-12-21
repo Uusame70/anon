@@ -688,7 +688,7 @@ async function loadPriceManager(){
  const err=p.error||i.error||z.error||r.error;
  if(err){$('priceRows').innerHTML='<div class="price-empty">تعذّر تحميل بيانات الأسعار.</div>';$('priceManagerError').textContent=err.message+' — تحقق من صلاحيات RLS.';return;}
  pricePerfumes=p.data||[];priceIntensities=i.data||[];priceSizes=z.data||[];priceRecords=r.data||[];
- if(!priceSizes.some(x=>String(x.label||'').replace(/\\s/g,'').toLowerCase()==='100ml')){
+ if(!priceSizes.some(x=>String(x.label||'').replace(/\s/g,'').toLowerCase()==='100ml')){
   const nextOrder=priceSizes.reduce((m,x)=>Math.max(m,Number(x.sort_order)||0),0)+1;
   const {error:seedError}=await client.from('perfume_sizes').insert({label:'100 ML',active:true,sort_order:nextOrder});
   if(seedError){$('priceManagerError').textContent='تعذّر إضافة حجم 100 ML تلقائياً: '+seedError.message;return;}
